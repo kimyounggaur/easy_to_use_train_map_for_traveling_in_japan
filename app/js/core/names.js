@@ -73,8 +73,24 @@ export function buildIndex(data) {
     const l = lines[i];
     items.push({ t: 'l', i, rank: l.service ? 0 : l.cls === 'shinkansen' ? 1 : 3, ko: normKo(l.ko), ja: normJa(l.ja), kana: '', ro: '', len: l.ko.length });
   }
+  // 공항 (공항 설계 7-3): 한국어는 이름과 정식 이름, 로마자는 IATA 코드와 로마자 이름.
+  // "이타미"처럼 "공항"을 뺀 이름과 "공항" 한 단어도 딱 맞는 이름으로 본다.
+  // 그래야 같은 이름의 역(伊丹)이나 "공항 제2빌딩"역보다 공항이 먼저 나온다.
+  const keys = (...xs) => [...new Set(xs.filter(Boolean))];
+  for (const a of data.airports || []) {
+    items.push({
+      t: 'a', i: a.i, rank: a.tier - 1,
+      ko: keys(normKo(a.ko), normKo(a.ko2), normKo(a.ko.replace(/공항$/, '')), '공항'),
+      ja: keys(normJa(a.ja), normJa(a.ja.replace(/空港$/, '')), '空港'),
+      kana: normJa(a.kana),
+      ro: keys(normRo(a.iata), normRo(a.ro), 'airport'),
+      len: a.ko.length,
+    });
+  }
   return items;
 }
+
+const AIRPORT_MAX = 5;
 
 export function searchIndex(index, q, max = 20) {
   q = String(q || '').trim();
@@ -86,15 +102,19 @@ export function searchIndex(index, q, max = 20) {
   for (const it of index) {
     let best = 9;
     for (const [k, v] of keys) {
-      const key = it[k];
-      if (!key || !v) continue;
-      const g = key === v ? 0 : key.startsWith(v) ? 1 : key.includes(v) ? 2 : 9;
-      if (g < best) best = g;
+      if (!v) continue;
+      for (const key of [].concat(it[k] || [])) {
+        if (!key) continue;
+        const g = key === v ? 0 : key.startsWith(v) ? 1 : key.includes(v) ? 2 : 9;
+        if (g < best) best = g;
+      }
     }
-    if (best < 9) hits.push([best + (it.t === 'l' ? 0.5 : 0), it.rank, it.len, it]);
+    // 같은 점수면 공항을 역보다 앞에
+    if (best < 9) hits.push([best + (it.t === 'l' ? 0.5 : 0), it.t === 'a' ? it.rank - 10 : it.rank, it.len, it]);
   }
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
   const stations = hits.filter((h) => h[3].t === 's').slice(0, max);
   const lines = hits.filter((h) => h[3].t === 'l' && h[0] < 2).slice(0, 5);
-  return [...stations, ...lines].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((h) => h[3]);
+  const airports = hits.filter((h) => h[3].t === 'a').slice(0, AIRPORT_MAX);
+  return [...airports, ...stations, ...lines].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((h) => h[3]);
 }

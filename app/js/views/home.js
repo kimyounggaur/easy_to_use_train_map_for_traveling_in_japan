@@ -30,9 +30,11 @@ export async function show(root) {
   const [svg, list, meta] = await Promise.all([preview(), cities(), fetchJSON('meta.json').catch(() => null)]);
   const search = h('div', { class: 'search home-search' });
   searchBox(search, {
-    label: '역이나 노선 이름으로 찾기',
-    placeholder: '역 이름으로 찾기 (한글, 일본어, 영어)',
-    onPick: (it) => (it.t === 's' ? loadCore().then((d) => go('map', { s: d.stations[it.i].id })) : go('map', { l: it.i })),
+    label: '역, 노선, 공항 이름으로 찾기',
+    placeholder: '역·공항 이름으로 찾기 (한글, 일본어, 영어)',
+    onPick: (it) => (it.t === 's' ? loadCore().then((d) => go('map', { s: d.stations[it.i].id }))
+      : it.t === 'a' ? loadCore().then((d) => go('map', { a: d.airports[it.i].id }))
+        : go('map', { l: it.i })),
   });
   const cityCard = list.length
     ? h('section', { class: 'card city-card' },

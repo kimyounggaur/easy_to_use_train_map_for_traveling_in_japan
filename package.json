@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "data:fetch": "node pipeline/01-fetch.mjs",
-    "data:build": "node pipeline/build.mjs && node pipeline/preview.mjs && node pipeline/city.mjs",
+    "data:build": "node pipeline/build.mjs && node pipeline/airports.mjs && node pipeline/preview.mjs && node pipeline/city.mjs",
     "data:check": "node pipeline/validate.mjs",
     "test": "node --test tests/*.test.mjs",
     "serve": "node tests/serve.mjs"

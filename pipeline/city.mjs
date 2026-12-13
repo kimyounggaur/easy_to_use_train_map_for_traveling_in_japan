@@ -11,6 +11,8 @@ const dec = ({ cols, rows }) => rows.map((r, i) => Object.assign(Object.fromEntr
 const stations = dec(J('app/data/stations.json'));
 const lines = dec(J('app/data/lines.json'));
 const meta = J('app/data/meta.json');
+// 공항 ICAO 목록 (pipeline/airports.mjs가 먼저 만든다)
+const airportIds = new Set(existsSync(P('app/data/airports.json')) ? J('app/data/airports.json').rows.map((r) => r[0]) : []);
 mkdirSync(P('app/data/cities'), { recursive: true });
 
 const km = (a, b) => Math.hypot((a.lng - b.lng) * 91, (a.lat - b.lat) * 111);
@@ -22,6 +24,11 @@ function lineIndex(spec) {
   const L = lines.find((l) => l.ja === ja && l.op === op);
   if (!L) throw new Error(`노선 없음 ${ja} ${op}`);
   return L.i;
+}
+
+function checkAirport(a, id) {
+  if (!airportIds.has(a)) throw new Error(`${id}: 공항 자료에 없는 공항 ${a}`);
+  return a;
 }
 
 function build(city) {
@@ -162,8 +169,15 @@ function build(city) {
     }),
     stations: Object.fromEntries(nodes.map((n) => [keyOf(n), { ref: n.refs.map((x) => stations[x].id), ko: n.ko, ja: n.ja, x: p[n.k][0], y: p[n.k][1], label: n.label, major: n.lines.length >= 3 || stations[n.refs[0]].rank <= 1 }])),
     beyond: (city.beyond || []).map((b) => ({ ...b, st: (() => { const n = nodes.find((n) => n.ja === b.at); return n ? keyOf(n) : null; })() })).filter((b) => b.st),
+    // 공항: 그림 안의 공항 역 열쇠. 역이 없으면 빌드를 멈춘다 (공항 설계 7-5)
+    airports: (city.airports || []).map(({ a, at }) => ({
+      a: checkAirport(a, city.id),
+      st: at.map((ja) => { const n = nodes.find((x) => x.ja === ja); if (!n) throw new Error(`${city.id}: 공항 역이 그림에 없음 ${a} ${ja}`); return keyOf(n); }),
+    })),
+    edges: (city.edges || []).map((e) => ({ ...e, a: checkAirport(e.a, city.id) })),
     notes: {}, fares: {}, access: {},
   };
+  for (const b of out.beyond) if (b.a) checkAirport(b.a, city.id);
   writeFileSync(P(`app/data/cities/${city.id}.json`), JSON.stringify(out));
   const ids = nodes.flatMap((n) => n.refs.map((x) => stations[x].id));
   console.log(`${city.id}: 노선 ${out.lines.length}, 역 ${nodes.length}, ${(JSON.stringify(out).length / 1024).toFixed(0)}KB`);

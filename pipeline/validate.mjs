@@ -1,5 +1,6 @@
 // 만든 자료 점검: node pipeline/validate.mjs
 import { readFileSync, statSync } from 'node:fs';
+import { readAirportTables, checkAirportTables } from './lib/airports.mjs';
 const D = new URL('../app/data/', import.meta.url);
 const j = (p) => JSON.parse(readFileSync(new URL(p, D), 'utf8'));
 const errors = [], notes = [];
@@ -30,6 +31,22 @@ for (const c of meta.cells) statSync(new URL(`geo/z7-${c}.geojson`, D));
 for (const f of ['geo/trunk.geojson', 'geo/land.geojson']) {
   const kb = statSync(new URL(f, D)).size / 1024;
   if (kb > 600) notes.push(`${f}가 큼: ${kb.toFixed(0)}KB`);
+}
+// 공항 (공항 설계 문서 6-3절)
+{
+  const M = new URL('./manual/', import.meta.url);
+  const tables = readAirportTables((f) => readFileSync(new URL(f, M), 'utf8'));
+  const byId = new Map(st.rows.map((r) => [r[0], { id: r[0], ja: r[1], lat: r[3], lng: r[4], grade: r[7] }]));
+  const { errors: ae, warnings: aw } = checkAirportTables(tables, byId);
+  errors.push(...ae);
+  for (const w of aw) notes.push('공항 경고: ' + w);
+  const ap = j('airports.json');
+  if (ap.rows.length !== tables.airports.length) errors.push(`airports.json 공항 수(${ap.rows.length})가 airports.csv(${tables.airports.length})와 다름 (npm run data:build)`);
+  const I = (c) => ap.cols.indexOf(c);
+  for (const r of ap.rows) for (const t of r[I('terms')]) for (const l of t[5]) if (!byId.has(l[1])) errors.push(`airports.json의 역 ID가 없음: ${r[0]} ${l[1]}`);
+  const kb = statSync(new URL('airports.json', D)).size / 1024;
+  if (kb > 50) notes.push(`공항 경고: 검사 12 airports.json이 50KB를 넘음 (${kb.toFixed(0)}KB)`);
+  notes.push(`공항 ${ap.rows.length}곳, airports.json ${kb.toFixed(1)}KB, 공항 경고 ${aw.length}개`);
 }
 const grade = meta.names;
 notes.push(`역 ${S}, 노선 ${L}, 이름 등급 ${JSON.stringify(grade)}`);

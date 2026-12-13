@@ -1,4 +1,4 @@
-// 내 여행: 역·경로·메모를 날짜별로 모아 두는 화면. 기기 안에만 저장한다.
+// 내 여행: 역·공항·경로·메모를 날짜별로 모아 두는 화면. 기기 안에만 저장한다.
 import { h, toast } from '../ui/dom.js';
 import { loadCore } from '../core/store.js';
 import * as T from '../core/trip.js';
@@ -16,6 +16,15 @@ export async function addStation(s) {
   const added = T.addStation(t, s);
   T.save(t);
   if (!added) toast(`${s.ko}역은 이미 담겨 있습니다`);
+  return added;
+}
+
+// 공항 (공항 설계 7-6). a: 공항 자료의 공항 { id: ICAO, ja, ko }
+export async function addAirport(a) {
+  if (!a) throw new Error('공항이 없습니다');
+  const t = T.load();
+  const added = T.addAirport(t, a);
+  T.save(t);
   return added;
 }
 
@@ -43,7 +52,7 @@ function draw() {
   const nameInput = h('input', { class: 'trip-name', value: trip.name, 'aria-label': '여행 이름', maxlength: 60, onchange: (e) => { T.rename(trip, e.target.value); commit(); } });
   root.replaceChildren(h('div', { class: 'page trip' },
     h('h1', {}, '내 여행'),
-    h('p', { class: 'sub' }, '역 화면이나 경로 결과에서 "내 여행에 담기"를 누르면 여기에 모입니다. 이 기기 안에만 저장되고 어디로도 보내지 않습니다.'),
+    h('p', { class: 'sub' }, '역이나 공항 화면, 경로 결과에서 "내 여행에 담기"를 누르면 여기에 모입니다. 이 기기 안에만 저장되고 어디로도 보내지 않습니다.'),
     h('label', { class: 'trip-label' }, '여행 이름', nameInput),
     pendingImport ? importConfirm() : null,
     total === 0 && trip.days.length === 1 && !pendingImport ? emptyState() : null,
@@ -86,12 +95,21 @@ function itemRow(x, i, d) {
   let body;
   if (x.kind === 'station') {
     body = h('a', { href: `#/map?s=${encodeURIComponent(x.st.id)}` }, h('b', {}, x.st.ko || x.st.ja), ' ', h('span', { class: 'jp', lang: 'ja' }, x.st.ja));
+  } else if (x.kind === 'airport') {
+    body = h('span', {}, h('b', {}, h('span', { class: 'ap-mark', 'aria-hidden': 'true' }, '✈ '), x.ap.ko || x.ap.ja), ' ', h('span', { class: 'jp', lang: 'ja' }, x.ap.ja),
+      h('span', { class: 'ap-acts' },
+        h('a', { href: `#/map?a=${encodeURIComponent(x.ap.id)}` }, '지도에서 보기'),
+        h('a', { href: `#/route?from=${encodeURIComponent(`a:${x.ap.id}`)}` }, '여기서 출발')));
   } else if (x.kind === 'route') {
-    body = h('a', { href: `#/route?from=${encodeURIComponent(x.from.id)}&to=${encodeURIComponent(x.to.id)}` }, h('b', {}, `${x.from.ko || x.from.ja} → ${x.to.ko || x.to.ja}`), h('span', { class: 'm' }, ' 경로 보기'));
+    const q = new URLSearchParams({ from: x.from.id, to: x.to.id });
+    if (x.from.t) q.set('ft', x.from.t);
+    if (x.to.t) q.set('tt', x.to.t);
+    const end = (r) => `${T.isAirportEnd(r) ? '✈ ' : ''}${r.ko || r.ja}`;
+    body = h('a', { href: `#/route?${q}` }, h('b', {}, `${end(x.from)} → ${end(x.to)}`), h('span', { class: 'm' }, ' 경로 보기'));
   } else {
     body = h('span', { class: 'note-text' }, x.text);
   }
-  const kind = { station: '역', route: '경로', note: '메모' }[x.kind];
+  const kind = { station: '역', airport: '공항', route: '경로', note: '메모' }[x.kind];
   const move = trip.days.length > 1
     ? h('select', { 'aria-label': '다른 날로 옮기기', onchange: (e) => { if (e.target.value) { T.moveToDay(trip, x.id, e.target.value); commit(); } } },
       h('option', { value: '' }, '옮기기'),
@@ -130,10 +148,10 @@ async function importFile(e) {
   if (!f) return;
   if (f.size > 1_000_000) { toast('파일이 너무 큽니다'); return; }
   try {
-    const { stations, byId } = await loadCore();
+    const { stations, byId, apById } = await loadCore();
     const byJa = new Map();
     for (const s of stations) { if (!byJa.has(s.ja)) byJa.set(s.ja, []); byJa.get(s.ja).push(s); }
-    pendingImport = T.fromFile(await f.text(), { byId, byJa });
+    pendingImport = T.fromFile(await f.text(), { byId, byJa, apById });
     draw();
   } catch (err) {
     toast(err.message || '파일을 읽지 못했습니다');
@@ -145,7 +163,7 @@ function importConfirm() {
   const n = t.days.reduce((k, d) => k + d.items.length, 0);
   return h('div', { class: 'trip-import' },
     h('p', {}, `"${t.name}" 파일에 날 ${t.days.length - 1}개, 항목 ${n}개가 있습니다. 지금 내 여행을 이 내용으로 바꿀까요?`),
-    unresolved.length ? h('p', { class: 'm' }, `지금 자료에서 찾지 못한 역: ${unresolved.slice(0, 5).join(', ')}${unresolved.length > 5 ? ' 외' : ''}`) : null,
+    unresolved.length ? h('p', { class: 'm' }, `지금 자료에서 찾지 못한 역이나 공항: ${unresolved.slice(0, 5).join(', ')}${unresolved.length > 5 ? ' 외' : ''}`) : null,
     h('div', { class: 'row' },
       h('button', { class: 'btn primary', onclick: () => { trip = t; pendingImport = null; commit(); toast('가져왔습니다'); } }, '바꾸기'),
       h('button', { class: 'btn', onclick: () => { pendingImport = null; draw(); } }, '그만두기')));

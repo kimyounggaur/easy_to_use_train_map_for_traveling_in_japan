@@ -10,6 +10,7 @@
   --st: light-dark(#ffffff, #0e1317);
   --accent: light-dark(#1d4ed8, #7aa2ff);
   --warn: light-dark(#9a5b00, #f0b45a);
+  --ap: light-dark(#1c3f8f, #a9c1ff); /* 공항 (지도 아이콘과 같은 색) */
   --land: light-dark(#ece9e2, #1c2329);
   --cls-shinkansen: light-dark(#1A5FB4, #6ea8ff);
   --cls-jr: light-dark(#2f8a4f, #5cc483);

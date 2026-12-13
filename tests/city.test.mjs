@@ -52,3 +52,24 @@ test('오사카: 오사카 순환선은 순환이고 오사카·덴노지를 지
   const names = new Set(k.paths.flat().map(x => o.stations[x].ja));
   for (const n of ['大阪', '天王寺', '京橋', '鶴橋']) assert.ok(names.has(n), n);
 });
+
+// 공항 (공항 설계 7-5)
+const apIds = new Set(read('airports.json').rows.map((r) => r[0]));
+test('도쿄: 하네다 공항 역 4곳에 비행기, 나리타 방면 화살표 2개', () => {
+  const t = read('cities/tokyo.json');
+  const hnd = t.airports.find((a) => a.a === 'RJTT');
+  assert.equal(hnd.st.length, 4);
+  for (const k of hnd.st) assert.match(t.stations[k].ja, /^羽田空港/);
+  assert.equal(t.beyond.filter((b) => b.a === 'RJAA').length, 2);
+});
+test('오사카: 간사이 방면 화살표와 이타미 꼬리표', () => {
+  const o = read('cities/osaka.json');
+  assert.deepEqual(o.beyond.filter((b) => b.a).map((b) => [b.at, b.a]), [['天王寺', 'RJBB']]);
+  assert.deepEqual(o.edges.map((e) => [e.a, e.side]), [['RJOO', 'nw']]);
+});
+for (const { id } of index.cities) {
+  test(`${id}: 그림의 공항은 모두 공항 자료에 있다`, () => {
+    const c = read(`cities/${id}.json`);
+    for (const a of [...(c.airports || []), ...(c.edges || []), ...c.beyond.filter((b) => b.a)]) assert.ok(apIds.has(a.a), a.a);
+  });
+}

@@ -1,4 +1,5 @@
 // 자료 파일 불러오기. 한 번 받은 파일은 다시 받지 않는다.
+import { decodeAirports, airportStations } from './airports.js';
 const BASE = new URL('../../data/', import.meta.url);
 const cache = new Map();
 
@@ -21,21 +22,30 @@ function decode({ cols, rows }) {
 }
 
 let loaded = null;
-// 기본 자료 한 벌: 역, 노선, 찾기 색인, 메타. 길찾기 그래프는 따로 (loadGraph)
+// 기본 자료 한 벌: 역, 노선, 찾기 색인, 메타, 공항. 길찾기 그래프는 따로 (loadGraph)
+// 공항 자료를 못 받아도 앱은 공항 없이 돌아간다
 export function loadCore() {
   if (!loaded) {
-    loaded = Promise.all([fetchJSON('meta.json'), fetchJSON('stations.json'), fetchJSON('lines.json'), fetchJSON('search.json')])
-      .then(([meta, st, ln, se]) => {
+    loaded = Promise.all([fetchJSON('meta.json'), fetchJSON('stations.json'), fetchJSON('lines.json'), fetchJSON('search.json'), fetchJSON('airports.json').catch(() => null)])
+      .then(([meta, st, ln, se, ap]) => {
         const stations = decode(st);
         const lines = decode(ln);
         stations.forEach((s, i) => { s.i = i; });
         lines.forEach((l, i) => { l.i = i; });
         const byId = new Map(stations.map((s) => [s.id, s]));
-        return { meta, stations, lines, search: se.rows, byId };
+        return withAirports({ meta, stations, lines, search: se.rows, byId }, ap);
       })
       .catch((e) => { loaded = null; throw e; });
   }
   return loaded;
+}
+
+// 공항 자료를 붙인다: airports (풀린 줄), apById (ICAO → 공항), apStations (공항에 붙은 역 번호)
+export function withAirports(data, json) {
+  data.airports = decodeAirports(json, data.byId);
+  data.apById = new Map(data.airports.map((a) => [a.id, a]));
+  data.apStations = airportStations(data.airports);
+  return data;
 }
 
 export function loadGraph() {
