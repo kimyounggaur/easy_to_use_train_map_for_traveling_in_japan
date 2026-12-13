@@ -32,6 +32,7 @@ const manualOps = new Map(csv('operators.csv').map((r) => [r.ja, r.ko]));
 const manualStations = new Map(csv('station-names.csv').map((r) => [r.ja, r.ko]));
 const aliases = csv('aliases.csv');
 const removeEdges = csv('edges-remove.csv');
+const addEdges = csv('edges-add.csv');
 const hubs = new Set(csv('hubs.csv').map((r) => r.ja));
 const transfersManual = csv('transfers.csv');
 const throughManual = csv('through.csv');
@@ -149,6 +150,13 @@ for (const L of lines) {
     edges = edges.filter(([a, b]) => !((A.has(a) && B.has(b)) || (A.has(b) && B.has(a))));
     if (edges.length === before) warn(`edges-remove: 지울 구간 없음 ${rm.line} ${rm.a}-${rm.b}`);
   }
+  // 선로 자료가 새로 깔린 선로보다 오래되어 빠진 이웃 역 관계 (두 역 모두 이 노선 역이어야 한다)
+  for (const ad of addEdges.filter((x) => x.line === L.key)) {
+    const a = findStation(ad.a, L.key).find((s) => s.lines.includes(L.key)), b = findStation(ad.b, L.key).find((s) => s.lines.includes(L.key));
+    if (!a || !b) { warn(`edges-add: 이 노선 역이 아님 ${ad.line} ${ad.a}-${ad.b}`); continue; }
+    if (edges.some(([x, y]) => (x === a.station_id && y === b.station_id) || (x === b.station_id && y === a.station_id))) { warn(`edges-add: 이미 있는 구간 ${ad.line} ${ad.a}-${ad.b}`); continue; }
+    edges.push([a.station_id, b.station_id, (dist(pos(a), pos(b)) * 1.12) / 1000, false]);
+  }
   const pm = new Map(items.map((s) => [s.id, s.pt]));
   const seqs = toSequences(items.map((s) => s.id), edges, pm);
   seqsByLine.push(seqs.map((q) => q.map((id) => stIdx.get(id))));
@@ -185,6 +193,7 @@ for (const sv of services) {
   }
   const li = lines.length;
   lines.push({ key: `${sv.ja} (계통)`, name: sv.ja, op: '', cls: sv.cls || 'jr', ko: sv.ko, koGrade: 'h', opKo: '', color: sv.color, code: sv.code, service: true, km: 0 });
+  lineIdx.set(lines[li].key, li); // through.csv에서 계통을 '이름 (계통)'으로 부를 수 있게
   const seq = sv.loop === '1' ? ids.concat(ids[0]) : ids;
   let km = 0;
   for (let i = 1; i < seq.length; i++) {

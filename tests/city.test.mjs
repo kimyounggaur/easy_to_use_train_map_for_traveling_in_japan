@@ -8,9 +8,9 @@ const index = read('cities/index.json');
 const stations = read('stations.json');
 const ids = new Set(stations.rows.map(r => r[0]));
 
-test('도시 목록에 다섯 도시가 있다', () => {
+test('도시 목록에 열 도시가 있다', () => {
   const list = index.cities.map(c => c.id);
-  for (const id of ['tokyo', 'osaka', 'fukuoka', 'kyoto', 'sapporo']) assert.ok(list.includes(id), id);
+  for (const id of ['tokyo', 'osaka', 'fukuoka', 'kyoto', 'sapporo', 'nagoya', 'yokohama', 'kobe', 'hiroshima', 'naha']) assert.ok(list.includes(id), id);
 });
 
 for (const { id } of index.cities) {
@@ -98,6 +98,61 @@ test('삿포로: 노면전차는 24역 순환이고, 신치토세·오카다마 
   const sub = Object.values(s.stations).find((x) => x.ja === 'さっぽろ');
   assert.equal(jr.ko, '삿포로 (JR)');
   assert.equal(sub.ko, '삿포로');
+});
+
+const jaOf = (c, l) => new Set(l.paths.flat().map((k) => c.stations[k].ja));
+
+test('나고야: 메이조선은 한 고리로 그리고, 메이코선은 따로, 주부공항 방면 안내가 있다', () => {
+  const n = read('cities/nagoya.json');
+  const meijo = n.lines.filter((l) => l.ko === '메이조선');
+  assert.equal(meijo.length, 1);
+  const names = jaOf(n, meijo[0]);
+  for (const x of ['栄', '大曽根', '金山', '八事', 'ナゴヤドーム前矢田']) assert.ok(names.has(x), x);
+  assert.ok(n.lines.some((l) => l.ko === '메이코선' && jaOf(n, l).has('名古屋港')));
+  // 쓰루마이선은 끝역 가미오타이까지
+  assert.ok(jaOf(n, n.lines.find((l) => l.ko === '쓰루마이선')).has('上小田井'));
+  assert.deepEqual(n.beyond.filter((b) => b.a).map((b) => [b.at, b.a]), [['神宮前', 'RJGG']]);
+  // 줄 id는 한 그림 안에서 겹치지 않는다
+  assert.equal(new Set(n.lines.map((l) => l.id)).size, n.lines.length);
+});
+
+test('요코하마: 게이큐 구묘지와 지하철 구묘지는 떨어진 두 역이고, 하네다 방면 안내가 있다', () => {
+  const y = read('cities/yokohama.json');
+  const g = Object.values(y.stations).filter((s) => s.ja === '弘明寺');
+  assert.deepEqual(g.map((s) => s.ko).sort(), ['구묘지 (게이큐)', '구묘지 (지하철)']);
+  assert.deepEqual(y.beyond.filter((b) => b.a).map((b) => [b.at, b.a]), [['横浜', 'RJTT']]);
+  for (const ja of ['新横浜', '横浜', 'みなとみらい', '元町・中華街', '関内', '桜木町']) assert.ok(Object.values(y.stations).some((s) => s.ja === ja), ja);
+});
+
+test('고베: 포트라이너가 고베공항에 닿고, JR 산노미야는 이름으로 구별한다', () => {
+  const k = read('cities/kobe.json');
+  assert.deepEqual(k.airports.find((a) => a.a === 'RJBE').st.map((x) => k.stations[x].ja), ['神戸空港']);
+  assert.equal(Object.values(k.stations).find((s) => s.ja === '三ノ宮').ko, '산노미야 (JR)');
+  assert.equal(Object.values(k.stations).find((s) => s.ja === '三宮').ko, '산노미야');
+  assert.deepEqual(k.edges.map((e) => [e.a, e.side]), [['RJOO', 'ne']]);
+});
+
+test('히로시마: 노면전차 히로시마역 정류장은 에키마에오하시를 건너는 새 길로 이어진다', () => {
+  const h = read('cities/hiroshima.json');
+  const tram = h.lines.filter((l) => l.ko.startsWith('히로덴'));
+  assert.equal(tram.length, 8);
+  const hon = h.lines.find((l) => l.ko === '히로덴 본선');
+  const ekimae = h.lines.find((l) => l.ko === '히로덴 에키마에오하시선');
+  // 2025년 8월부터 본선은 이나리마치에서 바로 히로시마역으로 (마토바초 경유는 없어짐)
+  const pairs = (l) => l.paths.flatMap((p) => p.slice(1).map((k, i) => [h.stations[p[i]].ja, h.stations[k].ja].sort().join('-')));
+  assert.ok(pairs(hon).includes(['広島駅', '稲荷町'].sort().join('-')));
+  assert.ok(!pairs(hon).includes(['広島駅', '的場町'].sort().join('-')));
+  assert.deepEqual([...jaOf(h, ekimae)], ['広島駅', '稲荷町', '松川町', '比治山下']);
+  assert.deepEqual(h.beyond.filter((b) => b.a).map((b) => [b.at, b.a]), [['広島', 'RJOA']]);
+  assert.equal(Object.values(h.stations).find((s) => s.ja === '広島').ko, '히로시마 (JR)');
+  assert.equal(Object.values(h.stations).find((s) => s.ja === '広島駅').ko, '히로시마역');
+});
+
+test('나하: 유이레일 한 노선 19역이고, 나하공항 역에 비행기가 붙는다', () => {
+  const n = read('cities/naha.json');
+  assert.equal(n.lines.length, 1);
+  assert.equal(jaOf(n, n.lines[0]).size, 19);
+  assert.deepEqual(n.airports.find((a) => a.a === 'ROAH').st.map((x) => n.stations[x].ja), ['那覇空港']);
 });
 
 // 공항 (공항 설계 7-5)
