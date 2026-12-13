@@ -184,7 +184,7 @@ for (const sv of services) {
     ids.push(stIdx.get(best.station_id));
   }
   const li = lines.length;
-  lines.push({ key: `${sv.ja} (계통)`, name: sv.ja, op: '', cls: 'jr', ko: sv.ko, koGrade: 'h', opKo: '', color: sv.color, code: sv.code, service: true, km: 0 });
+  lines.push({ key: `${sv.ja} (계통)`, name: sv.ja, op: '', cls: sv.cls || 'jr', ko: sv.ko, koGrade: 'h', opKo: '', color: sv.color, code: sv.code, service: true, km: 0 });
   const seq = sv.loop === '1' ? ids.concat(ids[0]) : ids;
   let km = 0;
   for (let i = 1; i < seq.length; i++) {

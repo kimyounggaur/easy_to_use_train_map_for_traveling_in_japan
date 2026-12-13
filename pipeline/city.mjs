@@ -1,6 +1,6 @@
 // 도시별 쉬운 노선도 자료를 만든다 (설계 8-8, "가. 좌표를 적는" 방법을 자동으로)
 // 실제 역 위치에서 시작해 가운데를 넓히고(어안 렌즈처럼), 역 사이를 고르게 벌리고,
-// 선을 가로·세로·45도 쪽으로 당겨 단순한 그림을 만든다. 손으로 고칠 곳은 pipeline/manual/cities/<id>-fix.csv.
+// 선을 가로·세로·45도 쪽으로 당겨 단순한 그림을 만든다. 손으로 고칠 곳은 pipeline/manual/cities/<id>-fix.csv (ja 또는 역 ID,x,y: 다 맞춘 뒤의 그림 좌표).
 // 입력: app/data/{stations,lines,meta}.json  출력: app/data/cities/<id>.json, app/data/cities/index.json
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import config from './cities.config.mjs';
@@ -26,6 +26,9 @@ function lineIndex(spec) {
   return L.i;
 }
 
+// 노선 덧붙임: [이름, 회사, 구간|null, { color, ko }] 또는 { service, color, ko }. 이 도시 그림에서만 색·이름을 바꾼다
+const lineOpts = (spec) => (Array.isArray(spec) ? spec[3] : spec) || {};
+
 function checkAirport(a, id) {
   if (!airportIds.has(a)) throw new Error(`${id}: 공항 자료에 없는 공항 ${a}`);
   return a;
@@ -36,8 +39,10 @@ function build(city) {
   const inBox = (s) => s.lng >= W0 && s.lng <= E0 && s.lat >= S0 && s.lat <= N0;
   // 1. 노선별 역 순서 (범위 안 연속 구간만)
   const runs = []; // {line, seq:[station idx]}
+  const over = new Map(); // 노선 번호 → 이 그림에서만 쓰는 색·이름
   for (const spec of city.lines) {
     const li = lineIndex(spec);
+    over.set(li, lineOpts(spec));
     const only = Array.isArray(spec) && spec[2];
     for (let seq of lines[li].seqs) {
       if (only) {
@@ -53,13 +58,14 @@ function build(city) {
       if (cur.length >= 2) runs.push({ line: li, seq: cur });
     }
   }
-  // 2. 같은 이름, 1km 안의 역은 한 점으로
+  // 2. 같은 이름, 1km 안의 역은 한 점으로 (apart에 적은 이름은 따로 둔다: 이름만 같고 갈아탈 수 없는 역)
+  const apart = new Set(city.apart || []);
   const used = [...new Set(runs.flatMap((r) => r.seq))];
   const nodeOf = new Map();
   const nodes = [];
   for (const x of used) {
     const s = stations[x];
-    let n = nodes.find((n) => n.ja === s.ja && km(n, s) < 1.0);
+    let n = apart.has(s.ja) ? null : nodes.find((n) => n.ja === s.ja && km(n, s) < 1.0);
     if (!n) { n = { ja: s.ja, ko: s.ko, refs: [], lat: s.lat, lng: s.lng }; nodes.push(n); }
     n.refs.push(x);
     nodeOf.set(x, n);
@@ -69,6 +75,12 @@ function build(city) {
     n.lng = n.refs.reduce((a, x) => a + stations[x].lng, 0) / n.refs.length;
   }
   nodes.forEach((n, k) => { n.k = k; });
+  // 그림에 보일 이름 바꾸기: 열쇠는 역 ID 또는 일본어 이름 (이름이 같은 두 역을 구별할 때)
+  for (const [key, ko] of Object.entries(city.rename || {})) {
+    const hit = nodes.filter((n) => n.ja === key || n.refs.some((x) => stations[x].id === key));
+    if (!hit.length) throw new Error(`${city.id}: 이름을 바꿀 역이 그림에 없음 ${key}`);
+    for (const n of hit) n.ko = ko;
+  }
   const paths = runs.map((r) => ({ line: r.line, path: r.seq.map((x) => nodeOf.get(x).k).filter((k, i, a) => k !== a[i - 1]) })).filter((r) => r.path.length >= 2);
   for (const n of nodes) n.lines = [...new Set(paths.filter((p) => p.path.includes(n.k)).map((p) => p.line))];
 
@@ -120,14 +132,18 @@ function build(city) {
       if (d < MIN) { const f = (MIN - d) / d * 0.3 * (0.4 + t); p[a][0] -= dx * f; p[a][1] -= dy * f; p[b][0] += dx * f; p[b][1] += dy * f; }
     }
   }
-  // 손으로 고친 자리
-  for (const [ja, x, y] of csv(`pipeline/manual/cities/${city.id}-fix.csv`)) { const n = nodes.find((n) => n.ja === ja); if (n) p[n.k] = [+x, +y]; }
   // 화면 안으로 다시 맞추기
   {
     const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
     const [a, b, c2, d] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const s2 = Math.min((W - 2 * M) / (b - a), (H - 2 * M) / (d - c2));
     for (const q of p) { q[0] = Math.round(M + (q[0] - a) * s2); q[1] = Math.round(M + (q[1] - c2) * s2); }
+  }
+  // 손으로 고친 자리 (맞춘 뒤의 그림 좌표). 열쇠는 일본어 이름 또는 역 ID
+  for (const [key, x, y] of csv(`pipeline/manual/cities/${city.id}-fix.csv`)) {
+    const n = nodes.find((n) => n.ja === key || n.refs.some((r) => stations[r].id === key));
+    if (!n) throw new Error(`${city.id}-fix.csv: 그림에 없는 역 ${key}`);
+    p[n.k] = [+x, +y];
   }
 
   // 5. 이름 자리 고르기
@@ -165,10 +181,11 @@ function build(city) {
     note: '실제 위치에서 자동으로 단순화한 그림입니다. 거리와 방향은 실제와 다릅니다.',
     lines: [...new Set(paths.map((r) => r.line))].map((li) => {
       const L = lines[li];
-      return { id: `${city.id}-${L.code || li}`, nat: li, ko: L.ko, ja: L.ja, op: L.opKo, color: L.color || '#888', code: L.code, cls: L.cls, loop: paths.some((r) => r.line === li && r.path[0] === r.path.at(-1)), paths: paths.filter((r) => r.line === li).map((r) => r.path.map((k) => keyOf(nodes[k]))) };
+      const o = over.get(li) || {};
+      return { id: `${city.id}-${L.code || li}`, nat: li, ko: o.ko || L.ko, ja: L.ja, op: L.opKo, color: o.color || L.color || '#888', code: L.code, cls: L.cls, loop: paths.some((r) => r.line === li && r.path[0] === r.path.at(-1)), paths: paths.filter((r) => r.line === li).map((r) => r.path.map((k) => keyOf(nodes[k]))) };
     }),
     stations: Object.fromEntries(nodes.map((n) => [keyOf(n), { ref: n.refs.map((x) => stations[x].id), ko: n.ko, ja: n.ja, x: p[n.k][0], y: p[n.k][1], label: n.label, major: n.lines.length >= 3 || stations[n.refs[0]].rank <= 1 }])),
-    beyond: (city.beyond || []).map((b) => ({ ...b, st: (() => { const n = nodes.find((n) => n.ja === b.at); return n ? keyOf(n) : null; })() })).filter((b) => b.st),
+    beyond: (city.beyond || []).map((b) => ({ ...b, st: (() => { const n = nodes.find((n) => n.ja === b.at); if (!n) throw new Error(`${city.id}: 방면 안내 역이 그림에 없음 ${b.at}`); return keyOf(n); })() })),
     // 공항: 그림 안의 공항 역 열쇠. 역이 없으면 빌드를 멈춘다 (공항 설계 7-5)
     airports: (city.airports || []).map(({ a, at }) => ({
       a: checkAirport(a, city.id),

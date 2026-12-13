@@ -5,6 +5,7 @@ import { buildGraph, findRoutes } from '../core/graph.js';
 import { go, replace } from '../router.js';
 import { airportPanel } from '../ui/airport.js';
 import { airportValue } from '../core/airports.js';
+import { lineGeometry, planeSpot, beyondSpot, beyondText } from '../core/citymap.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -15,67 +16,6 @@ const s = (tag, attrs = {}, ...kids) => {
 };
 
 const C = { city: null, data: null, root: null, svg: null, vb: null, base: null, sel: null, route: null, pending: null };
-
-// 같은 구간을 여러 노선이 지나면 나란히 벌려 그린다
-function lineGeometry(city) {
-  const P = city.stations;
-  const share = new Map();
-  const ek = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-  for (const L of city.lines) for (const path of L.paths) for (let i = 1; i < path.length; i++) {
-    const k = ek(path[i - 1], path[i]);
-    if (!share.has(k)) share.set(k, []);
-    if (!share.get(k).includes(L.id)) share.get(k).push(L.id);
-  }
-  const GAP = 5;
-  return city.lines.map((L) => ({
-    L,
-    d: L.paths.map((path) => {
-      const pts = path.map((key, i) => {
-        let ox = 0, oy = 0, n = 0;
-        for (const j of [i - 1, i + 1]) {
-          if (j < 0 || j >= path.length) continue;
-          const ids = share.get(ek(key, path[j]));
-          n++;
-          if (ids.length < 2) continue;
-          const [a, b] = key < path[j] ? [key, path[j]] : [path[j], key];
-          const A = P[a], B = P[b];
-          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1;
-          const off = (ids.indexOf(L.id) - (ids.length - 1) / 2) * GAP;
-          ox += (-dy / d) * off; oy += (dx / d) * off;
-        }
-        return [P[key].x + (n ? ox / n : 0), P[key].y + (n ? oy / n : 0)];
-      });
-      return 'M' + pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L');
-    }).join(''),
-  }));
-}
-
-// 공항 역 옆 비행기 자리: 가까운 역 점과 역 이름 칸(이 역 것도)을 피해 가장 빈 곳
-const LABEL_BOX = { r: [9, -8, 1, 8], l: [-9, -8, -1, 8], t: [0, -22, 0, -8], b: [0, 6, 0, 20], tr: [7, -20, 1, -6], br: [7, 5, 1, 19], tl: [-7, -20, -1, -6], bl: [-7, 5, -1, 19] };
-function labelBox(o) {
-  const lb = LABEL_BOX[o.label] || LABEL_BOX.r;
-  const w = o.ko.length * 12.5;
-  const x0 = o.x + lb[0] + (lb[2] < 0 ? -w : lb[2] === 0 ? -w / 2 : 0);
-  return [x0, o.y + lb[1], x0 + w, o.y + lb[3]];
-}
-function planeSpot(city, st, taken = []) {
-  const near = Object.values(city.stations).filter((o) => Math.abs(o.x - st.x) < 260 && Math.abs(o.y - st.y) < 90);
-  const boxes = near.map(labelBox);
-  const [, , W, H] = city.viewBox;
-  const R = 10;
-  let best = null;
-  for (const r of [18, 24, 32, 42]) for (let k = 0; k < 16; k++) {
-    const t = (k / 16) * Math.PI * 2 - Math.PI / 2;
-    const x = st.x + Math.cos(t) * r, y = st.y + Math.sin(t) * r;
-    const hits = boxes.filter((b) => x > b[0] - R && x < b[2] + R && y > b[1] - R && y < b[3] + R).length;
-    const dots = near.filter((o) => Math.hypot(o.x - x, o.y - y) < R + 7).length;
-    const planes = taken.filter((q) => Math.hypot(q[0] - x, q[1] - y) < 2 * R + 2).length;
-    const out = x < R || y < R || x > W - R || y > H - R ? 1 : 0;
-    const score = (hits + dots + planes + out) * 100 + r;
-    if (!best || score < best[0]) best = [score, x, y];
-  }
-  return [Math.round(best[1]), Math.round(best[2])];
-}
 
 function draw() {
   const city = C.city;
@@ -93,9 +33,9 @@ function draw() {
   // 공항 (공항 설계 7-5): 공항 역 옆 작은 비행기, 공항 방면 화살표의 비행기, 가장자리 꼬리표
   const apName = (a) => C.data?.apById?.get(a)?.ko || '공항';
   const apBtn = (a, label, ...kids) => s('g', { class: 'ap', 'data-ap': a, tabindex: 0, role: 'button', 'aria-label': label }, ...kids);
-  const gBeyond = s('g', { class: 'c-beyond' }, (city.beyond || []).map((b) => {
-    const st = city.stations[b.st];
-    const text = s('text', { x: st.x, y: st.y + 34, 'text-anchor': 'middle' }, `→ ${b.a ? '✈ ' : ''}${b.text}`);
+  const gBeyond = s('g', { class: 'c-beyond' }, (city.beyond || []).map((b, i, all) => {
+    const [x, y] = beyondSpot(city, b, all);
+    const text = s('text', { x, y }, beyondText(b));
     return b.a ? apBtn(b.a, `${apName(b.a)}: ${b.text}`, text) : text;
   }));
   const taken = [];
