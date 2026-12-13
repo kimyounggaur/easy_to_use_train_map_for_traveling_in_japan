@@ -29,6 +29,19 @@ function lineIndex(spec) {
 // 노선 덧붙임: [이름, 회사, 구간|null, { color, ko }] 또는 { service, color, ko }. 이 도시 그림에서만 색·이름을 바꾼다
 const lineOpts = (spec) => (Array.isArray(spec) ? spec[3] : spec) || {};
 
+// 기호가 같은 노선: 이름과 색까지 같으면 한 노선으로 합치고 (나고야 메이조선 2·4호선, 요코하마 블루라인 1·3호선),
+// 이름이 다르면 열쇠를 따로 붙인다 (교토 게이한 본선·오토선처럼 기호만 같은 노선)
+function uniqueLines(cityId, out) {
+  const res = [];
+  for (const l of out) {
+    const same = res.find((x) => x.id === l.id);
+    if (same && same.ko === l.ko && same.color === l.color) { same.paths.push(...l.paths); same.nats = [...(same.nats || [same.nat]), l.nat]; same.loop = same.loop || l.loop; continue; }
+    if (same) l.id = `${cityId}-${l.code || 'L'}-${l.nat}`;
+    res.push(l);
+  }
+  return res;
+}
+
 function checkAirport(a, id) {
   if (!airportIds.has(a)) throw new Error(`${id}: 공항 자료에 없는 공항 ${a}`);
   return a;
@@ -179,11 +192,11 @@ function build(city) {
   const out = {
     id: city.id, ko: city.ko, ja: city.ja, viewBox: [0, 0, W, H], built: meta.version,
     note: '실제 위치에서 자동으로 단순화한 그림입니다. 거리와 방향은 실제와 다릅니다.',
-    lines: [...new Set(paths.map((r) => r.line))].map((li) => {
+    lines: uniqueLines(city.id, [...new Set(paths.map((r) => r.line))].map((li) => {
       const L = lines[li];
       const o = over.get(li) || {};
       return { id: `${city.id}-${L.code || li}`, nat: li, ko: o.ko || L.ko, ja: L.ja, op: L.opKo, color: o.color || L.color || '#888', code: L.code, cls: L.cls, loop: paths.some((r) => r.line === li && r.path[0] === r.path.at(-1)), paths: paths.filter((r) => r.line === li).map((r) => r.path.map((k) => keyOf(nodes[k]))) };
-    }),
+    })),
     stations: Object.fromEntries(nodes.map((n) => [keyOf(n), { ref: n.refs.map((x) => stations[x].id), ko: n.ko, ja: n.ja, x: p[n.k][0], y: p[n.k][1], label: n.label, major: n.lines.length >= 3 || stations[n.refs[0]].rank <= 1 }])),
     beyond: (city.beyond || []).map((b) => ({ ...b, st: (() => { const n = nodes.find((n) => n.ja === b.at); if (!n) throw new Error(`${city.id}: 방면 안내 역이 그림에 없음 ${b.at}`); return keyOf(n); })() })),
     // 공항: 그림 안의 공항 역 열쇠. 역이 없으면 빌드를 멈춘다 (공항 설계 7-5)

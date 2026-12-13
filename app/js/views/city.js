@@ -258,7 +258,7 @@ async function showRoute(from, to) {
     const keys = ids.map((i) => keyOfRef.get(C.data.stations[i].id));
     if (keys.some((k) => !k)) missing = true;
     const pts = keys.filter(Boolean).filter((k, i, arr) => k !== arr[i - 1]).map((k) => C.city.stations[k]);
-    const color = leg.type === 'ride' ? (C.city.lines.find((L) => L.nat === leg.line)?.color || C.data.lines[leg.line].color || '#555') : '#888';
+    const color = leg.type === 'ride' ? (C.city.lines.find((L) => L.nat === leg.line || L.nats?.includes(leg.line))?.color || C.data.lines[leg.line].color || '#555') : '#888';
     all.push(...pts);
     if (pts.length >= 2) hl.append(s('path', { d: 'M' + pts.map((p) => `${p.x} ${p.y}`).join('L'), stroke: color, class: leg.type === 'walk' ? 'walk' : null }));
     keys.filter(Boolean).forEach((k) => C.svg.querySelector(`[data-st="${k}"]`)?.classList.add('on'));
