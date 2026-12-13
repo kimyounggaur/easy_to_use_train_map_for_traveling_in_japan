@@ -1,0 +1,23 @@
+/* 디자인 토큰. 바탕·글자 값은 지금 도쿄 앱의 :root 값을 이어 씀 (설계 8-11) */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e1317);
+  --ink: light-dark(#14191f, #eef2f5);
+  --sub: light-dark(#5b6673, #9aa7b3);
+  --panel: light-dark(#f4f6f3, #161d23);
+  --line: light-dark(#e3e7e2, #26313a);
+  --mute: light-dark(#cfd6dc, #34404a);
+  --st: light-dark(#ffffff, #0e1317);
+  --accent: light-dark(#1d4ed8, #7aa2ff);
+  --warn: light-dark(#9a5b00, #f0b45a);
+  --land: light-dark(#ece9e2, #1c2329);
+  --cls-shinkansen: light-dark(#1A5FB4, #6ea8ff);
+  --cls-jr: light-dark(#2f8a4f, #5cc483);
+  --shadow: 0 2px 10px #0003;
+  --radius: 14px;
+  --tap: 44px;
+  --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  --font-jp: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", var(--font);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

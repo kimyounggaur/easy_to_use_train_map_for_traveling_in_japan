@@ -1,0 +1,96 @@
+/* 첫 화면, 안내, 도시, 내 여행 */
+
+/* 첫 화면 */
+.homepage { max-width: 980px; margin: 0 auto; padding: 22px max(16px, 4vw) 40px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+.home-head h1 { font-size: 30px; line-height: 1.2; margin: 4px 0 2px; letter-spacing: -0.01em; }
+.home-head .sub { margin: 0; color: var(--sub); font-size: 16px; }
+.home-search { position: relative; }
+.home-search input { width: 100%; min-height: 52px; font-size: 17px; }
+.resume { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; background: var(--panel); min-height: var(--tap); }
+.resume span { font-weight: 700; }
+.resume small { color: var(--sub); }
+.card { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; background: var(--bg); color: var(--ink); text-decoration: none; }
+.card h2 { font-size: 21px; margin: 0 0 4px; }
+.card .sub { margin: 0; color: var(--sub); }
+a.card:hover, a.card:focus-visible { border-color: var(--accent); }
+.map-card { display: grid; gap: 8px; }
+.map-card .preview svg { width: 100%; height: auto; max-height: 420px; display: block; margin: 0 auto; }
+.city-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.city-list .btn { min-width: 96px; justify-content: center; }
+.city-card.off { background: var(--panel); }
+.home-links { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 4px 2px; }
+.home-links a { color: var(--accent); min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; }
+.home-foot { color: var(--sub); font-size: 13px; line-height: 1.6; margin: 0; }
+@media (min-width: 980px) {
+  .homepage { grid-template-columns: 1.25fr 1fr; align-items: start; }
+  .home-head, .home-search, .resume, .home-links, .home-foot { grid-column: 1 / -1; }
+  .map-card { grid-row: span 2; }
+  .home-search { max-width: 640px; }
+}
+
+/* 안내 */
+.about .lead { font-size: 17px; }
+.about li { margin: 4px 0; line-height: 1.6; }
+.about .jp { font-family: var(--font-jp); }
+.about .placeholder { color: var(--sub); }
+
+/* 도시별 쉬운 노선도 */
+#v-city { overflow: hidden; }
+.citywrap { position: absolute; inset: 0; background: var(--bg); }
+.citymap { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.citymap .ln { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; }
+.citymap .ln.cls-monorail, .citymap .ln.cls-agt { stroke-dasharray: 9 4; }
+.citymap .st circle { fill: var(--st); stroke: var(--ink); stroke-width: 1.6; }
+.citymap .st.major circle { stroke-width: 2.4; }
+.citymap .st text { font: 600 12px var(--font); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.citymap .st.major text { font-weight: 800; font-size: 13px; }
+.citymap .st { cursor: pointer; }
+.citymap .st:focus-visible circle { stroke: var(--accent); stroke-width: 3.5; }
+.citymap .c-beyond text { font: 600 11px var(--font); fill: var(--sub); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.citymap.dim .ln:not(.on) { opacity: 0.16; }
+.citymap.dim .st:not(.on) { opacity: 0.3; }
+.citymap .st.on circle { stroke: var(--accent); stroke-width: 3; }
+.citymap .c-hl path { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.citymap .c-hl path.walk { stroke-dasharray: 2 8; stroke-width: 5; }
+.cityhead { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); max-width: calc(100% - 80px); }
+.cityhead a { color: var(--accent); font-weight: 600; min-height: 28px; display: inline-flex; align-items: center; }
+.citynote { position: absolute; left: 10px; bottom: 6px; z-index: 4; margin: 0; font-size: 11px; color: var(--sub); background: color-mix(in srgb, var(--bg) 80%, transparent); padding: 2px 6px; border-radius: 6px; }
+.city-legend { max-height: 70vh; overflow: auto; }
+.city-legend button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; border: 0; background: none; text-align: left; color: var(--ink); }
+.city-legend .m { margin-left: auto; color: var(--sub); font-size: 12px; }
+@media (min-width: 980px) {
+  #v-city .sheet:not([hidden]) ~ .cityhead { left: 380px; }
+}
+.citymap:not(.near) .st:not(.major):not(.on) text { display: none; }
+
+/* ---------- 내 여행 ---------- */
+.trip .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.trip input:not([type=file]), .trip select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 0 10px; font: inherit; }
+.trip-label { display: grid; gap: 6px; font-weight: 700; margin: 8px 0 16px; }
+.trip-name { font-size: 18px; font-weight: 700; }
+.trip-empty, .trip-import { border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+.trip-import { border-style: solid; border-color: var(--ink); }
+.trip .m { color: var(--sub); font-size: 13px; }
+.trip .day { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 14px 0; }
+.trip .day.inbox { background: var(--panel); }
+.trip .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trip .day-head h2 { margin: 0; font-size: 17px; }
+.trip .day-label { flex: 1 1 90px; min-width: 0; font-weight: 700; }
+.trip .day-date { flex: 0 0 auto; width: 150px; }
+.trip .items { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 6px; }
+.trip .item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.trip .item:first-child { border-top: 0; }
+.trip .item .kind { font-size: 12px; font-weight: 700; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+.trip .item .what a { color: var(--ink); text-decoration: none; }
+.trip .item .what .jp { color: var(--sub); font-size: 13px; }
+.trip .item .tools { grid-column: 2; display: flex; gap: 6px; align-items: center; }
+.trip .icon { min-width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; }
+.trip .icon[disabled] { opacity: .35; }
+.trip .note-add { display: flex; gap: 8px; margin-top: 8px; }
+.trip .note-add input { flex: 1; min-width: 0; }
+.trip .btn.file { cursor: pointer; }
+.trip .btn.danger { color: light-dark(#b42318, #ff8a7a); border-color: currentColor; }
+@media (min-width: 640px) {
+  .trip .item { grid-template-columns: auto 1fr auto; }
+  .trip .item .tools { grid-column: auto; }
+}

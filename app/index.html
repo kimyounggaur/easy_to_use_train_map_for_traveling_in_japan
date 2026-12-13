@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일본 철도 노선도</title>
+<meta name="description" content="일본 전국의 철도와 전철 노선을 한글 역 이름으로 보는 지도. 실제 지도와 도시별 쉬운 노선도, 대략적인 경로 찾기.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/map.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="#/" aria-label="첫 화면"><span class="mark" aria-hidden="true"></span><span class="name" data-service-name>일본 철도 노선도</span></a>
+  <div class="search" id="topsearch"></div>
+  <a class="icon" href="#/route" aria-label="경로 찾기" title="경로 찾기">경로</a>
+</header>
+<main>
+  <section class="view" id="v-home" hidden></section>
+  <section class="view" id="v-map" hidden>
+    <div id="map" role="region" aria-label="일본 전국 철도 지도"></div>
+  </section>
+  <section class="view" id="v-city" hidden></section>
+  <section class="view" id="v-page" hidden></section>
+</main>
+<noscript><p style="padding:20px">이 앱은 자바스크립트가 켜져 있어야 동작합니다.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
