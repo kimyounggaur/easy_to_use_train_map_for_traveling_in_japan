@@ -16,15 +16,19 @@ export function readCsv(text) {
 const KATA = /[゠-ヿ]/;
 const LATIN_DIGIT = /[A-Za-z0-9０-９Ａ-Ｚａ-ｚ]/;
 
-/** 낱말 번역 (결정 3: 공항·터미널만 번역, 소리대로가 기본) */
-function preKana(kana) {
-  return kana
+/**
+ * 낱말 번역 (결정 3: 공항·터미널만 번역, 소리대로가 기본)
+ * くうこう는 역 이름 한자에 空港이 있을 때만 '공항'으로 바꾼다.
+ * 航空公園(こうくうこうえん)처럼 읽기 안에 우연히 くうこう가 들어 있는 역을 '고공항엔'으로 만들지 않기 위해서다.
+ */
+export function preKana(kana, { airport = false } = {}) {
+  let out = kana
     .replace(/だい(いち|に|さん)(?=だい|ターミナル|ビル|・|りょかく)/g, (_, n) => `제${{ いち: 1, に: 2, さん: 3 }[n]}`)
     .replace(/(제\d)・(?=제)/g, '$1·')
     .replace(/(제\d[^ぁ-ゟ゠-ヿ]*?)(?=ターミナル|ビル)/, ' $1')
-    .replace(/りょかくターミナル/g, '여객터미널')
-    .replace(/くうこう/g, '공항')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/りょかくターミナル/g, '여객터미널');
+  if (airport) out = out.replace(/くうこう/g, '공항');
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -44,11 +48,12 @@ export function stationKo(st, manual) {
       else if (kana.endsWith('え') && !/e$/.test(rom) && rom) kana = kana.slice(0, -1);
     }
   }
-  const fromKana = kana ? kanaToHangul(preKana(kana)) : null;
+  const airport = st.name.includes('空港');
+  const fromKana = kana ? kanaToHangul(preKana(kana, { airport })) : null;
   let fromRom = null;
   if (st.name_romaji) {
     const rk = romajiToKana(st.name_romaji.replace(/\s*\((?:[^)]*)\)\s*$/, ''));
-    if (rk) fromRom = kanaToHangul(preKana(rk));
+    if (rk) fromRom = kanaToHangul(preKana(rk, { airport }));
   }
   const flags = [];
   if (KATA.test(st.name.replace(/[ヶケノツヵ]/g, '')) || (kana && KATA.test(kana))) flags.push('kata');

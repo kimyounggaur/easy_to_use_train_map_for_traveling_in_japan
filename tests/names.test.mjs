@@ -38,6 +38,20 @@ test('공항·터미널은 번역 (결정 3)', () => {
   assert.equal(stationKo({ name: '那覇空港', name_kana: 'なはくうこう', name_romaji: 'Naha Airport' }, new Map()).ko, '나하공항');
 });
 
+test('읽기 안에 くうこう가 있어도 空港이 아닌 역은 소리대로', () => {
+  // 세이부 신주쿠선 航空公園: こう·くう·こう·えん → '고공항엔'이 아니라 '고쿠코엔'
+  const r = stationKo({ name: '航空公園', name_kana: 'こうくうこうえん', name_romaji: 'Kokukoen' }, new Map());
+  assert.equal(r.ko, '고쿠코엔');
+});
+
+test('만든 역 자료에 空港 없는 역 이름이 공항으로 나오지 않음', { skip: !existsSync('app/data/stations.json') }, () => {
+  const { rows } = JSON.parse(readFileSync('app/data/stations.json', 'utf8'));
+  const bad = rows.filter((r) => r[2].includes('공항') && !r[1].includes('空港')).map((r) => `${r[1]} ${r[2]}`);
+  assert.deepEqual(bad, []);
+  const kk = rows.find((r) => r[1] === '航空公園');
+  if (kk) assert.equal(kk[2], '고쿠코엔');
+});
+
 test('노선 이름', () => {
   const dict = new Map(readCsv(readFileSync(new URL('../pipeline/manual/readings.csv', import.meta.url), 'utf8')).map((r) => [r.ja, r.kana]));
   assert.equal(lineKo('東北新幹線', dict).ko, '도호쿠 신칸센');
@@ -47,12 +61,16 @@ test('노선 이름', () => {
 });
 
 // 지금 도쿄 앱에 손으로 적어 둔 59개 역 이름과 견줌
+// 이 저장소에는 옛 도쿄 앱이 없으므로, 옛 index.html 경로를 OLD_TOKYO_APP으로 줄 때만 견준다
 const raw = new URL('../pipeline/raw/stations.json', import.meta.url);
-test('지금 도쿄 앱의 역 이름과 대부분 같음', { skip: !existsSync(raw) && '원천 자료 없음' }, () => {
+const oldApp = process.env.OLD_TOKYO_APP;
+const pairs = oldApp && existsSync(oldApp)
+  ? [...readFileSync(oldApp, 'utf8').matchAll(/\w+:\['([^']+)','([^']+)'/g)].map((m) => [m[1], m[2]])
+  : [];
+const skipOld = !existsSync(raw) ? '원천 자료 없음' : !pairs.length ? '옛 도쿄 앱 없음 (OLD_TOKYO_APP)' : false;
+test('지금 도쿄 앱의 역 이름과 대부분 같음', { skip: skipOld }, () => {
   const st = JSON.parse(readFileSync(raw, 'utf8'));
   const manual = new Map(readCsv(readFileSync(new URL('../pipeline/manual/station-names.csv', import.meta.url), 'utf8')).map((r) => [r.ja, r.ko]));
-  const app = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const pairs = [...app.matchAll(/\w+:\['([^']+)','([^']+)'/g)].map((m) => [m[1], m[2]]);
   // 이름이 같은 역이 여럿이면 도쿄에 가장 가까운 것
   const by = new Map();
   const d = (s) => (s.lat - 35.68) ** 2 + (s.lng - 139.76) ** 2;

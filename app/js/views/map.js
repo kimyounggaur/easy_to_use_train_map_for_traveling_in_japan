@@ -145,7 +145,7 @@ function makeSheet(root) {
 }
 
 function openSheet(nodes, { tall = false } = {}) {
-  S.sheet.body.replaceChildren(...nodes);
+  S.sheet.body.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false)); // null을 넣으면 "null" 글자가 찍힌다
   S.sheet.body.scrollTop = 0;
   S.sheet.el.hidden = false;
   S.sheet.el.classList.toggle('tall', tall);
