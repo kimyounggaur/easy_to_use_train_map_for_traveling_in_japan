@@ -35,3 +35,31 @@ for (const [q, ja] of [['신주쿠', '新宿'], ['쓰키지', '築地'], ['츠�
     assert.equal(stations[r[0].i].ja, ja);
   });
 }
+
+// 공항 검색 (공항 설계 10-2의 12)
+import { withAirports } from '../app/js/core/store.js';
+const apData = withAirports({ stations, lines, search, byId: new Map(stations.map((s) => [s.id, s])) }, D('airports.json'));
+const apIdx = buildIndex(apData);
+const first = (q) => searchIndex(apIdx, q)[0];
+for (const [q, ko] of [['하네다', '하네다공항'], ['HND', '하네다공항'], ['hnd', '하네다공항'], ['羽田', '하네다공항'], ['이타미', '이타미공항'], ['오사카 국제공항', '이타미공항'], ['후쿠오카공항', '후쿠오카공항'], ['FUK', '후쿠오카공항']]) {
+  test(`"${q}" 검색 첫 결과는 공항 ${ko}`, () => {
+    const it = first(q);
+    assert.equal(it.t, 'a');
+    assert.equal(apData.airports[it.i].ko, ko);
+  });
+}
+test('"공항"으로 찾으면 큰 공항이 먼저, 공항은 5개까지', () => {
+  const r = searchIndex(apIdx, '공항');
+  const aps = r.filter((it) => it.t === 'a');
+  assert.equal(aps.length, 5);
+  for (const it of aps) assert.equal(apData.airports[it.i].tier, 0);
+  assert.equal(r[0].t, 'a');
+});
+test('"고쿠코엔"은 역이 먼저 나온다', () => {
+  const it = first('고쿠코엔');
+  assert.equal(it.t, 's');
+  assert.equal(stations[it.i].ja, '航空公園');
+});
+test('공항이 없는 자료로도 검색 색인이 만들어진다', () => {
+  assert.ok(buildIndex({ stations, lines, search }).every((it) => it.t !== 'a'));
+});

@@ -64,5 +64,34 @@
 .rt-legs .ride b { color: var(--ink); }
 .disclaimer { color: var(--sub); font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
 
+/* 공항 (공항 설계 7-1, 7-2, 7-4) */
+.ap-mark { color: var(--ap); }
+.chip.ap-rail { border-color: var(--ap); color: var(--ap); }
+.chip.ap-bus { border-style: dashed; border-color: var(--ap); color: var(--ap); }
+.ap-rows { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 2px; }
+.ap-rows li { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 2px 0; }
+.ap-rows .ap-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ap); }
+.ap-rows .ap-t { flex: 1; min-width: 0; }
+.ap-rows .ap-head, .ap-rows .ap-plain { min-height: 0; padding-top: 6px; color: var(--sub); font-size: 14px; }
+.ap-rows .ap-head { font-weight: 700; }
+.ap-line { margin: 6px 0 10px; }
+.btn.sm { flex: none; min-height: 36px; padding: 0 10px; font-size: 14px; border-radius: 10px; }
+.st-name + .st-sub + .sec, .st-sub + .ap-rows { margin-top: 0; }
+.sheet .row { margin: 12px 0 4px; }
+.legend .ap-legend { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.ap-ic { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; font-size: 13px; line-height: 1; }
+.ap-ic.full { background: var(--ap); color: var(--bg); }
+.ap-ic.bus { border: 2px solid var(--ap); color: var(--ap); }
+.ap-ic.none { color: var(--sub); border: 1px solid var(--mute); }
+.search li .ap-ic { background: var(--ap); color: var(--bg); }
+.term-row { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 2px; }
+.term-row .chip { min-height: 32px; padding: 0 12px; font-size: 13px; background: var(--bg); }
+.term-row .chip[aria-pressed=true] { background: var(--ap); border-color: var(--ap); color: var(--bg); }
+.rt-legs .ap-stop { color: var(--ap); }
+.rt-legs .ap-stop::before { border-color: var(--ap); }
+.rt-legs .ap-seg { color: var(--sub); font-size: 14px; min-height: 36px; }
+.rt-legs .ap-seg.road::before { border-left: 4px dashed var(--sub); }
+.rt-legs .ap-seg a { white-space: nowrap; }
+
 .maplibregl-ctrl-attrib { font-size: 11px; }
 .maplibregl-ctrl-attrib a { color: inherit; }

@@ -94,3 +94,15 @@ a.card:hover, a.card:focus-visible { border-color: var(--accent); }
   .trip .item { grid-template-columns: auto 1fr auto; }
   .trip .item .tools { grid-column: auto; }
 }
+/* 쉬운 노선도의 공항 (공항 설계 7-5) */
+.citymap .ap { cursor: pointer; }
+.citymap .c-ap circle { fill: var(--ap); stroke: var(--bg); stroke-width: 2; }
+.citymap .c-ap text { font: 700 11px var(--font); fill: var(--bg); pointer-events: none; }
+.citymap .c-ap text.edge { font: 700 13px var(--font); fill: var(--ap); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; pointer-events: auto; }
+.citymap .c-beyond .ap text { fill: var(--ap); font-weight: 700; }
+.citymap .ap:focus-visible circle, .citymap .ap.on circle { stroke: var(--accent); stroke-width: 3; }
+.citymap .ap:focus-visible text.edge, .citymap .ap.on text { text-decoration: underline; }
+.citymap.dim .c-ap .ap:not(.on) { opacity: 0.4; }
+.ap-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; margin: 2px 6px 6px 0; border: 1px solid var(--ap); border-radius: 999px; background: var(--bg); color: var(--ap); font-weight: 700; font-size: 14px; }
+.trip .item .ap-acts { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin-left: 8px; font-size: 14px; }
+.trip .item .ap-acts a { color: var(--accent); }

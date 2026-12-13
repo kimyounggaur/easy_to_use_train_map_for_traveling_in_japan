@@ -27,8 +27,8 @@ async function route() {
       showView('map');
       local.set('jrmap.last.v1', location.hash);
       const m = await import('./views/map.js');
-      if (head === 'map') m.showMap(views.map, { s: query.get('s'), l: query.get('l') });
-      else m.showRoute(views.map, { from: query.get('from'), to: query.get('to'), ns: query.get('ns') === '1' });
+      if (head === 'map') m.showMap(views.map, { s: query.get('s'), l: query.get('l'), a: query.get('a') });
+      else m.showRoute(views.map, { from: query.get('from'), to: query.get('to'), ft: query.get('ft'), tt: query.get('tt'), ns: query.get('ns') === '1' });
     } else if (head === 'city') {
       showView('city');
       if (sub) local.set('jrmap.last.v1', location.hash);
@@ -54,7 +54,9 @@ async function route() {
 }
 
 searchBox(document.getElementById('topsearch'), {
-  onPick: (it) => (it.t === 's' ? loadCore().then((d) => go('map', { s: d.stations[it.i].id })) : go('map', { l: it.i })),
+  onPick: (it) => (it.t === 's' ? loadCore().then((d) => go('map', { s: d.stations[it.i].id }))
+    : it.t === 'a' ? loadCore().then((d) => go('map', { a: d.airports[it.i].id }))
+      : go('map', { l: it.i })),
 });
 
 addEventListener('hashchange', route);

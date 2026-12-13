@@ -3,6 +3,8 @@ import { h, toast } from '../ui/dom.js';
 import { fetchJSON, loadCore, loadGraph } from '../core/store.js';
 import { buildGraph, findRoutes } from '../core/graph.js';
 import { go, replace } from '../router.js';
+import { airportPanel } from '../ui/airport.js';
+import { airportValue } from '../core/airports.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -48,6 +50,33 @@ function lineGeometry(city) {
   }));
 }
 
+// 공항 역 옆 비행기 자리: 가까운 역 점과 역 이름 칸(이 역 것도)을 피해 가장 빈 곳
+const LABEL_BOX = { r: [9, -8, 1, 8], l: [-9, -8, -1, 8], t: [0, -22, 0, -8], b: [0, 6, 0, 20], tr: [7, -20, 1, -6], br: [7, 5, 1, 19], tl: [-7, -20, -1, -6], bl: [-7, 5, -1, 19] };
+function labelBox(o) {
+  const lb = LABEL_BOX[o.label] || LABEL_BOX.r;
+  const w = o.ko.length * 12.5;
+  const x0 = o.x + lb[0] + (lb[2] < 0 ? -w : lb[2] === 0 ? -w / 2 : 0);
+  return [x0, o.y + lb[1], x0 + w, o.y + lb[3]];
+}
+function planeSpot(city, st, taken = []) {
+  const near = Object.values(city.stations).filter((o) => Math.abs(o.x - st.x) < 260 && Math.abs(o.y - st.y) < 90);
+  const boxes = near.map(labelBox);
+  const [, , W, H] = city.viewBox;
+  const R = 10;
+  let best = null;
+  for (const r of [18, 24, 32, 42]) for (let k = 0; k < 16; k++) {
+    const t = (k / 16) * Math.PI * 2 - Math.PI / 2;
+    const x = st.x + Math.cos(t) * r, y = st.y + Math.sin(t) * r;
+    const hits = boxes.filter((b) => x > b[0] - R && x < b[2] + R && y > b[1] - R && y < b[3] + R).length;
+    const dots = near.filter((o) => Math.hypot(o.x - x, o.y - y) < R + 7).length;
+    const planes = taken.filter((q) => Math.hypot(q[0] - x, q[1] - y) < 2 * R + 2).length;
+    const out = x < R || y < R || x > W - R || y > H - R ? 1 : 0;
+    const score = (hits + dots + planes + out) * 100 + r;
+    if (!best || score < best[0]) best = [score, x, y];
+  }
+  return [Math.round(best[1]), Math.round(best[2])];
+}
+
 function draw() {
   const city = C.city;
   const [, , W, H] = city.viewBox;
@@ -61,11 +90,28 @@ function draw() {
       s('circle', { cx: st.x, cy: st.y, r: st.major ? 6.5 : 4.5 }),
       s('text', { x: st.x + dx, y: st.y + dy, 'text-anchor': anchor }, st.ko));
   }));
+  // 공항 (공항 설계 7-5): 공항 역 옆 작은 비행기, 공항 방면 화살표의 비행기, 가장자리 꼬리표
+  const apName = (a) => C.data?.apById?.get(a)?.ko || '공항';
+  const apBtn = (a, label, ...kids) => s('g', { class: 'ap', 'data-ap': a, tabindex: 0, role: 'button', 'aria-label': label }, ...kids);
   const gBeyond = s('g', { class: 'c-beyond' }, (city.beyond || []).map((b) => {
     const st = city.stations[b.st];
-    return s('text', { x: st.x, y: st.y + 34, 'text-anchor': 'middle' }, `→ ${b.text}`);
+    const text = s('text', { x: st.x, y: st.y + 34, 'text-anchor': 'middle' }, `→ ${b.a ? '✈ ' : ''}${b.text}`);
+    return b.a ? apBtn(b.a, `${apName(b.a)}: ${b.text}`, text) : text;
   }));
-  C.svg = s('svg', { class: 'citymap', viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${city.ko} 쉬운 노선도` }, gLines, gHl, gSt, gBeyond);
+  const taken = [];
+  const gAp = s('g', { class: 'c-ap' },
+    (city.airports || []).flatMap(({ a, st: keys }) => keys.map((key) => {
+      const st = city.stations[key];
+      const [x, y] = planeSpot(city, st, taken);
+      taken.push([x, y]);
+      return apBtn(a, `${apName(a)} (${st.ko})`, s('circle', { cx: x, cy: y, r: 9 }), s('text', { x, y: y + 4, 'text-anchor': 'middle' }, '✈'));
+    })),
+    (city.edges || []).map((e) => {
+      const [x, y, anchor] = { nw: [24, 36, 'start'], ne: [W - 24, 36, 'end'], sw: [24, H - 24, 'start'], se: [W - 24, H - 24, 'end'] }[e.side] || [24, 36, 'start'];
+      const arrow = { nw: '↖', ne: '↗', sw: '↙', se: '↘' }[e.side] || '';
+      return apBtn(e.a, `${apName(e.a)}: ${e.text}`, s('text', { x, y, 'text-anchor': anchor, class: 'edge' }, `${anchor === 'start' ? arrow + ' ' : ''}✈ ${e.text}${anchor === 'end' ? ' ' + arrow : ''}`));
+    }));
+  C.svg = s('svg', { class: 'citymap', viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${city.ko} 쉬운 노선도` }, gLines, gHl, gSt, gBeyond, gAp);
   C.base = [0, 0, W, H];
   C.vb = [...C.base];
   return C.svg;
@@ -142,11 +188,15 @@ function panzoom(svg) {
   svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY); }, { passive: false });
   svg.addEventListener('click', (e) => {
     if (moved > 8) return;
+    const ap = e.target.closest('[data-ap]');
+    if (ap) { selectAirport(ap.dataset.ap); return; }
     const g = e.target.closest('[data-st]');
     if (g) selectStation(g.dataset.st);
     else { const l = e.target.closest('[data-line]'); if (l) selectLine(l.dataset.line); }
   });
   svg.addEventListener('keydown', (e) => {
+    const ap = e.target.closest?.('[data-ap]');
+    if (ap && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectAirport(ap.dataset.ap); return; }
     const g = e.target.closest?.('[data-st]');
     if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectStation(g.dataset.st); }
   });
@@ -182,6 +232,7 @@ function selectStation(key) {
   const nat = C.data.byId.get(ref);
   const pending = C.pending && C.pending.key !== key ? C.pending : null;
   sheet([
+    ...airportLines(st.ref),
     h('div', { class: 'st-name' }, h('h2', {}, st.ko)),
     h('p', { class: 'st-sub' }, h('span', { class: 'jp', lang: 'ja' }, st.ja)),
     pending ? h('p', { class: 'note' }, `출발: ${C.city.stations[pending.key].ko}. 이 역을 도착으로 하면 길을 찾습니다.`) : null,
@@ -198,6 +249,37 @@ function selectStation(key) {
     h('p', { class: 'note' }, '운임과 엘리베이터 같은 역 안내는 확인한 역에만 나옵니다. 이 역은 아직 확인한 안내가 없습니다.'),
   ]);
   replace(`city/${C.city.id}`, { s: ref });
+}
+
+// 역 시트 맨 위 줄: "✈ 하네다공항 제3터미널". 누르면 공항 시트
+function airportLines(refs) {
+  const out = [];
+  for (const a of C.data.airports || []) {
+    const terms = a.terms.filter((t) => t.links.some((l) => (l.mode === 'rail' || l.mode === 'walk') && refs.includes(l.sid)));
+    if (!terms.length) continue;
+    const where = a.terms.length > 1 ? ` ${terms.map((t) => t.ko).join(', ')}` : '';
+    out.push(h('button', { class: 'ap-link', onclick: () => selectAirport(a.id) }, h('span', { class: 'ap-mark', 'aria-hidden': 'true' }, '✈'), ` ${a.ko}${where}`));
+  }
+  return out;
+}
+
+function selectAirport(icao) {
+  const a = C.data.apById?.get(icao);
+  if (!a) return;
+  clearHL();
+  C.sel = null;
+  const keyOfRef = (id) => Object.entries(C.city.stations).find(([, st]) => st.ref.includes(id))?.[0];
+  C.svg.querySelectorAll(`[data-ap="${icao}"]`).forEach((el) => el.classList.add('on'));
+  sheet(airportPanel(C.data, a, {
+    onStation: (i) => {
+      const id = C.data.stations[i].id;
+      const key = keyOfRef(id);
+      if (key) { selectStation(key); focusOn(key); } else go('map', { s: id });
+    },
+    onFrom: (x) => go('route', { from: airportValue(x) }),
+    onTo: (x) => go('route', { to: airportValue(x) }),
+    onTrip: (x) => import('./trip.js').then((m) => m.addAirport(x)).then((ok) => toast(ok ? `${x.ko}을 내 여행에 담았습니다` : '이미 담긴 공항입니다')),
+  }).concat(h('a', { class: 'btn', href: `#/map?a=${icao}` }, '실제 지도에서 보기')));
 }
 
 function selectLine(id) {

@@ -1,0 +1,97 @@
+icao,term,mode,station,station_ja,via,min,role,src,checked,memo
+# 터미널에서 역까지 (공항 설계 문서 5-3절). 공항 공식 교통 안내(없으면 현·시·버스 회사 안내)를 읽고 사실만 옮겼다.
+# mode: rail 역이 붙어 있음 / walk 걸어서 10분 안 / shuttle 무료 셔틀버스 / bus 노선버스·리무진 / taxi 역까지 정기 버스 없음
+# min: 안내에 적힌 분만. 범위로 적혀 있으면 큰 값을 적고 memo에 범위를 남긴다. 없으면 비움.
+# role(bus): near 가장 빨리 철도에 닿는 역 / city 도심 큰 역. 버스 시간표·요금·정류장 번호는 적지 않는다.
+RJCC,D,rail,000357,新千歳空港,JR 지토세선,,,https://www.hokkaido-airports.com/ja/new-chitose/access/jr/,2026-12-13,역이 국내선 터미널 지하
+RJCC,I,rail,000357,新千歳空港,JR 지토세선 (실내 연결 통로),,,https://www.hokkaido-airports.com/ja/new-chitose/access/,2026-12-13,연결 시설로 이어짐. 걷는 분은 안내에 없음
+RJSS,M,rail,001222,仙台空港,센다이 공항 철도,,,https://www.sendai-airport.co.jp/access/,2026-12-13,연결 다리로 직결
+RJAA,1,rail,003203,成田空港,JR·게이세이,,,https://www.narita-airport.jp/ja/access/train/,2026-12-13,역이 제1터미널 지하 (안내: 역에서 출발 로비까지 걸어서 약 5분)
+RJAA,2,rail,003173,空港第2ビル,JR·게이세이,,,https://www.narita-airport.jp/ja/access/train/,2026-12-13,역이 제2터미널 지하 (안내: 역에서 출발 로비까지 걸어서 약 5분)
+RJAA,3,walk,003173,空港第2ビル,걸어서,10,,https://www.narita-airport.jp/ja/access/train/,2026-12-13,무료 셔틀버스도 있음 (제3→제2 약 3분 / 반대 약 6분)
+RJTT,1,rail,004372,羽田空港第1ターミナル,도쿄 모노레일,,,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJTT,1,rail,004368,羽田空港第1・第2ターミナル,게이큐 공항선,,,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJTT,2,rail,004361,羽田空港第2ターミナル,도쿄 모노레일,,,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJTT,2,rail,004368,羽田空港第1・第2ターミナル,게이큐 공항선,,,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJTT,3,rail,004382,羽田空港第3ターミナル,게이큐 공항선·도쿄 모노레일,,,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJGG,1,rail,006409,中部国際空港,메이테쓰 공항선,,,https://www.centrair.jp/access/terminal2/,2026-12-13,
+RJGG,2,walk,006409,中部国際空港,걸어서,7,,https://www.centrair.jp/access/terminal2/,2026-12-13,P1 주차장 쪽 통로. 무료 셔틀버스도 있음 (분 안내 없음)
+RJOO,M,rail,006674,大阪空港,오사카 모노레일,,,https://www.osaka-monorail.co.jp/guide/access/airport/,2026-12-13,연결 데크로 직결
+RJBB,1,rail,007958,関西空港,JR·난카이,,,https://www.kansai-airport.or.jp/en/access/faq,2026-12-13,
+RJBB,2,shuttle,007958,関西空港,무료 셔틀버스,9,,https://www.kansai-airport.or.jp/en/access/faq,2026-12-13,안내 7~9분
+RJBE,1,rail,007482,神戸空港,포트라이너,,,https://www.kairport.co.jp/access,2026-12-13,
+RJBE,2,shuttle,007482,神戸空港,무료 셔틀버스,,,https://www.kairport.co.jp/flight/route/transit,2026-12-13,분 안내 없음
+RJOH,M,walk,004516,米子空港,걸어서,5,,https://www.pref.tottori.lg.jp/87471.htm,2026-12-13,돗토리현 안내
+RJDC,M,walk,008643,草江,걸어서,7,,https://www.yamaguchiube-airport.jp/mapaccess/shimonoseki,2026-12-13,
+RJFF,D,rail,009015,福岡空港,지하철 구코선,,,https://www.fukuoka-airport.jp/en/access/subway.html,2026-12-13,
+RJFF,I,shuttle,009015,福岡空港,무료 셔틀버스,10,,https://www.fukuoka-airport.jp/en/flight/transit/,2026-12-13,
+RJFM,M,rail,009968,宮崎空港,JR 미야자키공항선,,,https://www.miyazaki-airport.co.jp/access/train,2026-12-13,연결 모양은 안내에 없음
+ROAH,M,rail,010138,那覇空港,유이레일,,,https://www.naha-airport.co.jp/en/access/monorail/,2026-12-13,2층 연결 통로
+RJEC,M,bus,000114,美瑛,버스,,near,https://www.hokkaido-airports.com/ja/asahikawa/access/,2026-12-13,안내는 비에이 마을까지 약 15분 (역까지의 분은 없음)
+RJEC,M,bus,000095,旭川,버스,40,city,https://www.hokkaido-airports.com/ja/asahikawa/access/,2026-12-13,
+RJCH,M,bus,000455,函館,버스,20,near,https://www.hokkaido-airports.com/ja/hakodate/access/,2026-12-13,
+RJCK,M,bus,000306,大楽毛,버스,,near,https://www.akanbus.co.jp/airport/,2026-12-13,
+RJCK,M,bus,000315,釧路,버스,45,city,https://www.hokkaido-airports.com/ja/kushiro/access/transportation/,2026-12-13,
+RJCM,M,bus,000034,網走,버스,35,near,https://www.hokkaido-airports.com/ja/memanbetsu/access/,2026-12-13,공식 안내에 걸어가는 길 안내는 없음. 西女満別역은 기준점에서 약 1.3km지만 걸어가라는 안내가 없음
+RJCM,M,bus,000080,北見,버스,42,city,https://www.hokkaido-airports.com/ja/memanbetsu/access/,2026-12-13,
+RJEB,M,taxi,000032,遠軽,택시,,,https://www.okhotsk.pref.hokkaido.lg.jp/kk/akk/monbetsu/koutsukikan.html,2026-12-13,역까지 가는 정기 버스를 찾지 못함. 거리로 가장 가까운 역
+RJCN,M,bus,000150,厚床,버스,,near,https://www.nakashibetsu.jp/shisetsu_koutsu/access/bus/,2026-12-13,
+RJCN,M,bus,000140,根室,버스,,city,https://www.nakashibetsu.jp/shisetsu_koutsu/access/bus/,2026-12-13,
+RJCO,M,bus,000194,栄町,버스,5,near,https://www.city.sapporo.jp/shimin/okadama/access/index.html,2026-12-13,지하철 도호선 역
+RJCO,M,bus,000227,札幌,버스,,city,https://www.city.sapporo.jp/shimin/okadama/access/index.html,2026-12-13,
+RJCB,M,bus,000330,帯広,버스,40,near,https://www.hokkaido-airports.com/ja/obihiro/access/,2026-12-13,
+RJCW,M,bus,000001,稚内,버스,30,near,https://www.hokkaido-airports.com/ja/wakkanai/access/,2026-12-13,
+RJSA,M,bus,000527,青森,버스,35,near,https://www.aomori-airport.co.jp/access/map,2026-12-13,
+RJSM,M,bus,000570,三沢,버스,,near,,2026-12-13,도와다 관광전철 안내 PDF (주소를 적어 두지 못함)
+RJSM,M,bus,000622,本八戸,버스,,city,,2026-12-13,도와다 관광전철 안내 PDF (주소를 적어 두지 못함)
+RJSI,M,bus,000858,花巻空港,버스,7,near,https://www.hna-terminal.co.jp/access/,2026-12-13,역 이름에 공항이 있지만 약 3.8km 떨어짐
+RJSI,M,bus,000792,盛岡,버스,45,city,https://www.hna-terminal.co.jp/access/,2026-12-13,
+RJSK,M,bus,000783,秋田,버스,40,near,https://www.akita-airport.com/pages/access,2026-12-13,
+RJSR,M,bus,000673,鷹ノ巣,버스,20,near,https://www.onj-airterminal.com/access/bus/,2026-12-13,
+RJSR,M,bus,000660,大館,버스,,city,https://www.onj-airterminal.com/access/bus/,2026-12-13,
+RJSY,M,bus,001017,鶴岡,버스,,near,https://www.shonaikotsu.jp/limousine/tsuruoka.html,2026-12-13,
+RJSY,M,bus,000979,酒田,버스,,city,https://www.shonaikotsu.jp/limousine/sakata.html,2026-12-13,
+RJSC,M,bus,001194,山形,버스,35,near,https://www.yamagata-airport.co.jp/access/liner_01.html,2026-12-13,사쿠람보히가시네역 합승 택시는 예약제라 넣지 않음
+RJSF,M,bus,001507,郡山,버스,,near,https://www.pref.fukushima.lg.jp/sec/32031b/access.html,2026-12-13,
+RJAH,M,bus,002552,石岡,버스,35,near,https://www.ibaraki-airport.net/access/bus/ishioka/,2026-12-13,안내 약 30~35분
+RJAH,M,bus,002319,水戸,버스,40,city,https://www.ibaraki-airport.net/access/bus/mito/,2026-12-13,
+RJTF,M,bus,003966,調布,버스,,near,https://www.kouwan.metro.tokyo.lg.jp/rito/tmg-airport/chofu/koutuu,2026-12-13,공식 안내에 걸어가는 길 안내는 없음. 多磨역은 기준점에서 약 1.1km지만 걸어가라는 안내가 없음
+RJTF,M,bus,003587,三鷹,버스,,city,https://www.kouwan.metro.tokyo.lg.jp/rito/tmg-airport/chofu/koutuu,2026-12-13,
+RJSN,M,bus,001296,新潟,버스,25,near,https://www.niigata-airport.gr.jp/access/bus/,2026-12-13,
+RJNT,M,bus,001925,富山,버스,20,near,https://www.toyama-airport.jp/access/bus,2026-12-13,
+RJNK,M,bus,002267,小松,버스,,near,https://www.komatsuairport.jp/access/bus.html,2026-12-13,
+RJNK,M,bus,002093,金沢,버스,40,city,https://www.komatsuairport.jp/access/bus.html,2026-12-13,
+RJNW,M,bus,002093,金沢,버스,,city,https://www.noto-airport.jp/info/info_1097.html,2026-12-13,가까운 역으로 가는 정기 버스는 찾지 못함
+RJAF,M,bus,002506,松本,버스,,near,https://www.pref.nagano.lg.jp/airport/kurashi/kotsu/kuko/matsumoto/bus.html,2026-12-13,
+RJNS,M,bus,006489,島田,버스,25,near,https://www.mtfuji-shizuokaairport.jp/access/bus-train/,2026-12-13,
+RJNS,M,bus,006128,静岡,버스,50,city,https://www.mtfuji-shizuokaairport.jp/access/bus-train/,2026-12-13,
+RJNA,M,bus,005251,西春,버스,20,near,https://www.pref.aichi.jp/press-release/nagoyaairport-parking2026-newyear.html,2026-12-13,공식 안내에 걸어가는 길 안내는 없음. 牛山역은 기준점에서 약 1.1km지만 걸어가라는 안내가 없음
+RJNA,M,bus,005451,名古屋,버스,35,city,https://www.pref.aichi.jp/press-release/nagoyaairport-parking2026-newyear.html,2026-12-13,
+RJBT,M,bus,004383,豊岡,버스,15,near,https://www.tajima-airport.jp/access/,2026-12-13,
+RJBD,M,bus,008915,白浜,버스,20,near,https://www.shirahama-airport.jp/access/to-kakuti,2026-12-13,
+RJOR,M,bus,004541,鳥取,버스,20,near,https://www.ttj-ap-bld.co.jp/access/bus,2026-12-13,
+RJOW,M,bus,007236,益田,버스,10,near,https://www.hagiiwami.jp/access/,2026-12-13,마스다시 안내도 약 10분
+RJOC,M,bus,004943,出雲市,버스,30,near,https://www.izumo-airport.co.jp/airport-guide/traffic,2026-12-13,
+RJOC,M,bus,004638,松江,버스,35,city,https://www.izumo-airport.co.jp/airport-guide/traffic,2026-12-13,
+RJOB,M,bus,007310,岡山,버스,30,near,https://www.okayama-airport.org/access/bus,2026-12-13,
+RJOA,M,bus,007947,白市,버스,15,near,https://www.hij.airport.jp/access/timetable/,2026-12-13,
+RJOA,M,bus,008029,広島,버스,50,city,https://www.hij.airport.jp/access/timetable/,2026-12-13,안내 45~50분
+RJOI,M,bus,008419,岩国,버스,7,near,https://www.iwakuni-airport.jp/access/access-bus/,2026-12-13,
+RJOS,M,bus,008414,鳴門,버스,,near,https://www.tokushima-airport.co.jp/access/,2026-12-13,
+RJOS,M,bus,008493,徳島,버스,30,city,https://www.tokushima-airport.co.jp/access/,2026-12-13,
+RJOT,M,bus,008337,綾川,버스,20,near,https://www.takamatsu-airport.com/access/bus/index.php,2026-12-13,고토덴 고토히라선 역
+RJOT,M,bus,008163,高松,버스,45,city,https://www.takamatsu-airport.com/access/bus/index.php,2026-12-13,
+RJOM,M,bus,008765,松山,버스,15,near,https://www.matsuyama-airport.co.jp/access/,2026-12-13,
+RJOM,M,bus,008773,松山市,버스,20,city,https://www.matsuyama-airport.co.jp/access/,2026-12-13,안내의 분은 차와 버스를 함께 적은 값
+RJOK,M,bus,009095,高知,버스,25,near,https://www.tosaden.co.jp/multilingual/bus/airport/time.php,2026-12-13,버스 회사 안내
+RJFR,M,bus,008809,朽網,버스,18,near,https://www.kitakyu-air.jp/rev-access/rev-access.php,2026-12-13,안내 가장 빠르면 17분 / 약 18분
+RJFR,M,bus,008684,小倉,버스,33,city,https://www.kitakyu-air.jp/rev-access/rev-access.php,2026-12-13,안내 가장 빠르면 33분
+RJFS,M,bus,009446,佐賀,버스,35,near,https://www.pref.saga.lg.jp/airport/list04561.html,2026-12-13,2024년 자료
+RJFU,M,bus,009662,大村,버스,,near,https://nagasaki-airport.jp/access/guide/,2026-12-13,
+RJFU,M,bus,009822,長崎,버스,43,city,https://nagasaki-airport.jp/access/guide/,2026-12-13,
+RJFT,M,bus,009674,肥後大津,공항 라이너,15,near,https://www.kumamoto-airport.co.jp/access/,2026-12-13,
+RJFT,M,bus,009785,熊本,버스,65,city,https://www.kumamoto-airport.co.jp/access/,2026-12-13,
+RJFO,M,bus,009373,亀川,버스,37,near,https://www.oita-airport.jp/access/bus.html,2026-12-13,
+RJFO,M,bus,009479,大分,버스,65,city,https://www.oita-airport.jp/access/bus.html,2026-12-13,안내 질문 모음은 약 65분 (버스 안내 쪽은 58·67분)
+RJFK,M,bus,010005,国分,버스,,near,https://www.koj-ab.co.jp/ground-transportation/public-transportation-bus.html,2026-12-13,가레이가와역 버스는 하루 3편이라 넣지 않음
+RJFK,M,bus,010047,鹿児島中央,버스,38,city,https://www.nangoku-kotsu.com/ashuttle/kagoshima/,2026-12-13,버스 회사(난고쿠 교통) 안내

@@ -4,6 +4,8 @@ import { CLASSES, lineColor, isDark } from '../core/classes.js';
 import { PREF_KO } from '../core/names.js';
 import { h, toast } from '../ui/dom.js';
 import { go, replace } from '../router.js';
+import { kindGroup, termPos, airportValue, segText } from '../core/airports.js';
+import { airportPanel, addAirportIcon, ICON_SHAPE_PX } from '../ui/airport.js';
 
 const JAPAN = [[127.4, 25.9], [146.0, 45.7]];
 const MAX_BOUNDS = [[118, 20], [156, 50]];
@@ -11,6 +13,14 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 const RANK_ZOOM = [0, 5, 6.5, 8, 11]; // 역 점이 보이기 시작하는 확대 단계
 const LABEL_ZOOM = [3.5, 5.5, 7, 9.5, 12.5]; // 역 이름
 const DETAIL_ZOOM = 8;
+// 공항 (공항 설계 7-1): 등급별 아이콘이 보이기 시작하는 확대, 이름이 보이는 확대, 아이콘 크기(px)
+const AP_ZOOM = [0, 5, 7];
+const AP_LABEL_ZOOM = [3.5, 5.5, 7.5];
+const AP_SIZE = [22, 20, 18];
+const AP_NONE_SIZE = 14;
+const AP_DETAIL_ZOOM = 12; // 터미널 점, 역까지 점선, 공항에 붙은 역 이름
+const AP_TAG_ZOOM = 10;
+const AP_LAYERS = ['ap-0', 'ap-0m', 'ap-1', 'ap-1m', 'ap-2', 'ap-term'];
 const N02_CREDIT = '「国土数値情報（鉄道データ）」（国土交通省）を加工して作成';
 const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">지리원 타일(国土地理院)</a>';
 
@@ -21,8 +31,8 @@ const setPref = (k, v) => local.set('jrmap.prefs.v1', { ...prefs(), [k]: v });
 
 function palette(dark) {
   return dark
-    ? { water: '#0b1620', land: '#1a2229', border: '#2e3943', casing: '#0e1317', ink: '#eef2f5', halo: '#0e1317', st: '#0e1317', sub: '#9aa7b3', sel: '#7aa2ff', walk: '#9aa7b3' }
-    : { water: '#d7e6f0', land: '#f7f6f2', border: '#cdc9c0', casing: '#ffffff', ink: '#14191f', halo: '#ffffff', st: '#ffffff', sub: '#5b6673', sel: '#1d4ed8', walk: '#5b6673' };
+    ? { water: '#0b1620', land: '#1a2229', border: '#2e3943', casing: '#0e1317', ink: '#eef2f5', halo: '#0e1317', st: '#0e1317', sub: '#9aa7b3', sel: '#7aa2ff', walk: '#9aa7b3', ap: '#a9c1ff' }
+    : { water: '#d7e6f0', land: '#f7f6f2', border: '#cdc9c0', casing: '#ffffff', ink: '#14191f', halo: '#ffffff', st: '#ffffff', sub: '#5b6673', sel: '#1d4ed8', walk: '#5b6673', ap: '#1c3f8f' };
 }
 
 function classIndex(meta) {
@@ -52,7 +62,69 @@ function widthExpr(meta, extra = 0) {
 function stationsFC(data) {
   return {
     type: 'FeatureCollection',
-    features: data.stations.map((s) => ({ type: 'Feature', id: s.i, geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { i: s.i, r: s.rank, ko: s.ko, ja: s.ja } })),
+    features: data.stations.map((s) => ({ type: 'Feature', id: s.i, geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { i: s.i, r: s.rank, ko: s.ko, ja: s.ja, ap: data.apStations?.has(s.i) ? 1 : 0 } })),
+  };
+}
+
+// 공항 자료원 셋: 공항 점, 터미널 점(위치를 아는 터미널이 둘 이상인 공항만), 터미널에서 역까지 곧은 선
+function airportsFC(data) {
+  const pts = [], terms = [], links = [];
+  const fc = (features) => ({ type: 'FeatureCollection', features });
+  for (const a of data.airports || []) {
+    const known = a.terms.filter((t) => t.lat != null);
+    const mt = known.length > 1 ? 1 : 0;
+    pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.lng, a.lat] }, properties: { k: a.i, t: a.tier, kind: kindGroup(a.kind), ko: a.ko, tag: a.tag, mt } });
+    if (mt) for (const t of known) terms.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lng, t.lat] }, properties: { k: a.i, term: t.key, ko: `${a.ko} ${t.ko}` } });
+    for (const t of a.terms) {
+      const p = termPos(a, t);
+      if (!p) continue;
+      for (const l of t.links) {
+        if (l.mode === 'bus' || l.mode === 'taxi') continue;
+        const s = data.stations[l.st];
+        if (Math.abs(s.lng - p[0]) + Math.abs(s.lat - p[1]) < 0.0004) continue; // 역이 터미널 바로 아래
+        links.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [p, [s.lng, s.lat]] }, properties: { k: a.i, mode: l.mode } });
+      }
+    }
+  }
+  return { airports: fc(pts), terms: fc(terms), links: fc(links) };
+}
+
+// 고른 공항에서 버스·택시로 가는 역까지 곧은 선과 글자
+function busFC(a) {
+  const { stations } = S.data;
+  const features = [];
+  for (const t of a.terms) {
+    const p = termPos(a, t) || [a.lng, a.lat];
+    for (const l of t.links) {
+      if (l.mode !== 'bus' && l.mode !== 'taxi') continue;
+      const s = stations[l.st];
+      features.push({ type: 'Feature', properties: { text: l.mode === 'taxi' ? '택시' : l.min != null ? `버스 약 ${l.min}분` : '버스' }, geometry: { type: 'LineString', coordinates: [p, [s.lng, s.lat]] } });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function airportLayer(P, id, filter, tier, maxzoom) {
+  const ko = ['get', 'ko'];
+  const withTag = ['case', ['==', ['get', 'tag'], ''], ko, ['format', ko, {}, '\n', {}, ['get', 'tag'], { 'font-scale': 0.78 }]];
+  const color = ['match', ['get', 'kind'], 'none', P.sub, P.ap];
+  return {
+    id, type: 'symbol', source: 'airports', minzoom: AP_ZOOM[tier], ...(maxzoom ? { maxzoom } : {}), filter,
+    layout: {
+      'icon-image': ['match', ['get', 'kind'], 'bus', 'ap-bus', 'ap-full'],
+      'icon-size': ['match', ['get', 'kind'], 'none', AP_NONE_SIZE / ICON_SHAPE_PX, AP_SIZE[tier] / ICON_SHAPE_PX],
+      'icon-allow-overlap': true,
+      'text-field': ['step', ['zoom'], '', AP_LABEL_ZOOM[tier], ko, AP_TAG_ZOOM, withTag],
+      'text-font': ['sans-serif'],
+      'text-size': [15, 14, 13][tier],
+      'text-optional': true,
+      'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+      'text-radial-offset': 1.25,
+      'text-justify': 'auto',
+      'text-max-width': 12,
+      'symbol-sort-key': tier,
+    },
+    paint: { 'icon-color': color, 'icon-halo-color': P.halo, 'icon-halo-width': 3, 'text-color': color, 'text-halo-color': P.halo, 'text-halo-width': 1.8 },
   };
 }
 
@@ -81,6 +153,10 @@ function buildStyle(data, dark, bgOn) {
     { id: 'route-case', type: 'line', source: 'route', filter: ['==', ['get', 'k'], 'ride'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.casing, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 7, 12, 12] } },
     { id: 'route-line', type: 'line', source: 'route', filter: ['==', ['get', 'k'], 'ride'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 4.5, 12, 8] } },
     { id: 'route-walk', type: 'line', source: 'route', filter: ['==', ['get', 'k'], 'walk'], paint: { 'line-color': P.walk, 'line-width': 3, 'line-dasharray': [1, 1.2] } },
+    // 공항에서 역까지: 셔틀·버스·택시는 긴 점선 (실제 도로가 아님)
+    { id: 'route-road', type: 'line', source: 'route', filter: ['==', ['get', 'k'], 'road'], paint: { 'line-color': P.walk, 'line-width': 3, 'line-dasharray': [4, 2.5] } },
+    { id: 'ap-walk', type: 'line', source: 'ap-links', minzoom: AP_DETAIL_ZOOM, paint: { 'line-color': P.ap, 'line-width': 2, 'line-dasharray': [1.2, 1.4] } },
+    { id: 'ap-bus', type: 'line', source: 'ap-sel', paint: { 'line-color': P.ap, 'line-width': 2.5, 'line-dasharray': [4, 2.5] } },
   );
   // 역 점: 등급마다 따로 (확대 단계별로 보임)
   for (let r = 4; r >= 0; r--) {
@@ -99,7 +175,7 @@ function buildStyle(data, dark, bgOn) {
   );
   for (let r = 4; r >= 0; r--) {
     layers.push({
-      id: `lb-${r}`, type: 'symbol', source: 'stations', minzoom: LABEL_ZOOM[r], filter: ['==', ['get', 'r'], r],
+      id: `lb-${r}`, type: 'symbol', source: 'stations', minzoom: LABEL_ZOOM[r], filter: ['all', ['==', ['get', 'r'], r], ['!=', ['get', 'ap'], 1]],
       layout: {
         'text-field': ['step', ['zoom'], ['get', 'ko'], 13, ['format', ['get', 'ko'], {}, '\n', {}, ['get', 'ja'], { 'font-scale': 0.8 }]],
         'text-font': ['sans-serif'],
@@ -113,6 +189,27 @@ function buildStyle(data, dark, bgOn) {
       paint: { 'text-color': P.ink, 'text-halo-color': P.halo, 'text-halo-width': 1.6 },
     });
   }
+  // 공항에 붙은 역의 이름은 확대 12부터만 (공항 이름과 겹치지 않게)
+  layers.push(
+    {
+      id: 'lb-ap', type: 'symbol', source: 'stations', minzoom: AP_DETAIL_ZOOM, filter: ['==', ['get', 'ap'], 1],
+      layout: { 'text-field': ['step', ['zoom'], ['get', 'ko'], 13, ['format', ['get', 'ko'], {}, '\n', {}, ['get', 'ja'], { 'font-scale': 0.8 }]], 'text-font': ['sans-serif'], 'text-size': 13, 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 0.7, 'text-justify': 'auto', 'text-max-width': 12 },
+      paint: { 'text-color': P.ink, 'text-halo-color': P.halo, 'text-halo-width': 1.6 },
+    },
+    { id: 'ap-bus-lb', type: 'symbol', source: 'ap-sel', layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'text'], 'text-font': ['sans-serif'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': P.ap, 'text-halo-color': P.halo, 'text-halo-width': 2 } },
+    { id: 'ap-hl', type: 'circle', source: 'airports', filter: ['==', ['get', 'k'], -1], paint: { 'circle-radius': 17, 'circle-color': P.st, 'circle-opacity': 0.6, 'circle-stroke-color': P.sel, 'circle-stroke-width': 3.5 } },
+    {
+      id: 'ap-term', type: 'symbol', source: 'terms', minzoom: AP_DETAIL_ZOOM,
+      layout: { 'icon-image': 'ap-full', 'icon-size': 14 / ICON_SHAPE_PX, 'icon-allow-overlap': true, 'text-field': ['get', 'ko'], 'text-font': ['sans-serif'], 'text-size': 14, 'text-optional': true, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-max-width': 10 },
+      paint: { 'icon-color': P.ap, 'icon-halo-color': P.halo, 'icon-halo-width': 3, 'text-color': P.ap, 'text-halo-color': P.halo, 'text-halo-width': 1.8 },
+    },
+    // 위에 있는 층이 먼저 자리를 잡는다: 0등급이 맨 위. 터미널 점을 그리는 공항(mt)은 확대 12부터 공항 아이콘을 숨긴다
+    airportLayer(P, 'ap-2', ['==', ['get', 't'], 2], 2),
+    airportLayer(P, 'ap-1m', ['all', ['==', ['get', 't'], 1], ['==', ['get', 'mt'], 1]], 1, AP_DETAIL_ZOOM),
+    airportLayer(P, 'ap-1', ['all', ['==', ['get', 't'], 1], ['!=', ['get', 'mt'], 1]], 1),
+    airportLayer(P, 'ap-0m', ['all', ['==', ['get', 't'], 0], ['==', ['get', 'mt'], 1]], 0, AP_DETAIL_ZOOM),
+    airportLayer(P, 'ap-0', ['all', ['==', ['get', 't'], 0], ['!=', ['get', 'mt'], 1]], 0),
+  );
   layers.push({
     id: 'route-label', type: 'symbol', source: 'route', filter: ['==', ['get', 'k'], 'stop'],
     layout: { 'text-field': ['get', 'name'], 'text-font': ['sans-serif'], 'text-size': 15, 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 0.9, 'text-allow-overlap': true },
@@ -129,6 +226,10 @@ function buildStyle(data, dark, bgOn) {
       hlseq: { type: 'geojson', data: EMPTY },
       route: { type: 'geojson', data: S.routeFC || EMPTY },
       me: { type: 'geojson', data: EMPTY },
+      airports: { type: 'geojson', data: S.apFC.airports, attribution: '공항 위치: OurAirports (공개 도메인), 공항 교통 안내: 각 공항 공식 안내' },
+      terms: { type: 'geojson', data: S.apFC.terms },
+      'ap-links': { type: 'geojson', data: S.apFC.links },
+      'ap-sel': { type: 'geojson', data: S.apSel || EMPTY },
     },
     layers,
   };
@@ -167,8 +268,17 @@ function clearSelection() {
   S.map.setFilter('sel', ['==', ['get', 'i'], -1]);
   for (const src of ['trunk', 'detail']) S.map.setFilter(`${src}-hl`, ['==', ['get', 'l'], -1]);
   S.map.getSource('hlseq')?.setData(EMPTY);
+  airportMarks(null);
   dimLines(null);
   S.selected = null;
+}
+
+// 고른 공항의 지도 표시: 강조 원과 버스 점선
+function airportMarks(k) {
+  S.apSel = k == null ? null : busFC(S.data.airports[k]);
+  if (!S.map) return;
+  S.map.setFilter('ap-hl', ['==', ['get', 'k'], k ?? -1]);
+  S.map.getSource('ap-sel')?.setData(S.apSel || EMPTY);
 }
 
 function dimLines(l) {
@@ -200,8 +310,8 @@ export function stationPanel(i) {
     h('div', { class: 'st-name' }, h('h2', {}, s.ko), gradeChip(s)),
     h('p', { class: 'st-sub' }, h('span', { class: 'jp', lang: 'ja' }, [s.ja, kana && kana !== s.ja ? kana : null].filter(Boolean).join(' · ')), ro ? ` · ${ro.replace(/^./, (c) => c.toUpperCase())}` : '', pref ? ` · ${pref}` : ''),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', onclick: () => go('route', { ...S.routeQuery, from: s.id, to: S.routeQuery?.to === s.id ? null : S.routeQuery?.to }) }, '여기서 출발'),
-      h('button', { class: 'btn', onclick: () => go('route', { ...S.routeQuery, to: s.id, from: S.routeQuery?.from === s.id ? null : S.routeQuery?.from }) }, '여기로 도착'),
+      h('button', { class: 'btn primary', onclick: () => go('route', { ...S.routeQuery, from: s.id, ft: null, ...(S.routeQuery?.to === s.id ? { to: null, tt: null } : {}) }) }, '여기서 출발'),
+      h('button', { class: 'btn', onclick: () => go('route', { ...S.routeQuery, to: s.id, tt: null, ...(S.routeQuery?.from === s.id ? { from: null, ft: null } : {}) }) }, '여기로 도착'),
       h('button', { class: 'btn', onclick: () => addToTrip(s) }, '내 여행에 담기'),
       city ? h('a', { class: 'btn', href: `#/city/${city.id}?s=${s.id}` }, `${city.ko} 쉬운 노선도`) : null,
     ),
@@ -249,6 +359,30 @@ export function selectStation(i, { fly = false, push = false } = {}) {
     S.map.easeTo({ center: [s.lng, s.lat], zoom: z, padding: viewPadding(), duration: reduceMotion() ? 0 : 700 });
   }
 }
+
+export function selectAirport(k, { fly = false, push = false } = {}) {
+  const a = S.data.airports[k];
+  if (!a) return;
+  clearSelection();
+  S.selected = { a: k };
+  airportMarks(k);
+  const v = airportValue(a);
+  const q = S.routeQuery || {};
+  openSheet(airportPanel(S.data, a, {
+    onStation: (i) => selectStation(i, { fly: true, push: true }),
+    onFrom: () => go('route', { ...q, from: v, ft: null, ...(q.to === v ? { to: null, tt: null } : {}) }),
+    onTo: () => go('route', { ...q, to: v, tt: null, ...(q.from === v ? { from: null, ft: null } : {}) }),
+    onTrip: () => addAirportToTrip(a),
+  }));
+  if (push) replace(S.mode === 'route' ? 'route' : 'map', S.mode === 'route' ? S.routeQuery : { a: a.id });
+  if (fly && S.map) {
+    const pts = [[a.lng, a.lat], ...(S.apSel?.features || []).map((f) => f.geometry.coordinates[1])];
+    if (pts.length > 1) S.map.fitBounds(bounds(pts), { padding: viewPadding(), maxZoom: 12, duration: reduceMotion() ? 0 : 700 });
+    else S.map.easeTo({ center: [a.lng, a.lat], zoom: Math.max(S.map.getZoom(), a.kind === 'none' ? 10 : 11), padding: viewPadding(), duration: reduceMotion() ? 0 : 700 });
+  }
+}
+
+const bounds = (cs) => cs.reduce((b, c) => [[Math.min(b[0][0], c[0]), Math.min(b[0][1], c[1])], [Math.max(b[1][0], c[0]), Math.max(b[1][1], c[1])]], [[180, 90], [-180, -90]]);
 
 function seqFeatures(l) {
   const { stations, lines } = S.data;
@@ -341,6 +475,11 @@ function fillLegend(el) {
   el.replaceChildren(
     h('ul', {}, Object.entries(CLASSES).filter(([k]) => k !== 'agt').map(([k, c]) => h('li', {}, h('span', { class: `sw${c.dash ? ' dash' : ''}`, '--c': dark ? c.dark : c.color, style: { borderTopWidth: `${Math.max(3, c.width * 1.4)}px` } }), k === 'monorail' ? '모노레일·신교통' : c.ko))),
     h('p', {}, '멀리서는 종류별 색, 가까이 확대하면 노선마다 정해진 색으로 보입니다. 지하철은 점선입니다.'),
+    S.data.airports?.length ? h('ul', { class: 'ap-legend' },
+      h('li', {}, h('span', { class: 'ap-ic full' }, '✈'), '전철 직결'),
+      h('li', {}, h('span', { class: 'ap-ic bus' }, '✈'), '버스 연결'),
+      h('li', {}, h('span', { class: 'ap-ic none' }, '✈'), '철도 없는 섬')) : null,
+    S.data.airports?.length ? h('p', {}, '공항에서 역까지 점선은 실제 도로가 아닙니다.') : null,
   );
 }
 
@@ -376,6 +515,7 @@ async function init(root) {
   S.ready = (async () => {
     S.data = await loadCore();
     S.stationsFC = stationsFC(S.data);
+    S.apFC = airportsFC(S.data);
     fetchJSON('graph.json').then((g) => { S.graph = g; }).catch(() => {});
     fetchJSON('cities/index.json').then((c) => { S.cities = c.cities; updateCityHint(); }).catch(() => { S.cities = []; });
     let ml;
@@ -412,6 +552,8 @@ async function init(root) {
     map.touchZoomRotate.disableRotation();
     map.addControl(new ml.AttributionControl({ compact: true }), wide() ? 'bottom-right' : 'top-left');
     S.map = map;
+    // 공항 아이콘은 코드로 그려 넣는다. 스타일을 다시 넣으면 빠지므로 빠질 때마다 다시
+    map.on('styleimagemissing', (e) => { try { addAirportIcon(map, e.id); } catch (err) { console.warn('공항 아이콘', err); } });
     map.on('error', (e) => console.warn('지도', e.error?.message || e));
     map.on('moveend', () => {
       const c = map.getCenter();
@@ -438,6 +580,7 @@ function restyle() {
   S.map.once('styledata', () => {
     if (sel?.s != null) S.map.setFilter('sel', ['==', ['get', 'i'], sel.s]);
     if (sel?.l != null) selectLine(sel.l);
+    if (sel?.a != null) airportMarks(sel.a);
   });
 }
 
@@ -449,10 +592,14 @@ function mapFailed(root) {
 }
 
 const box = (p, r) => [[p.x - r, p.y - r], [p.x + r, p.y + r]];
-const clickLayers = () => ['st-0', 'st-1', 'st-2', 'st-3', 'st-4', 'trunk-line', 'trunk-sub', 'detail-line', 'detail-sub', 'route-stop'].filter((id) => S.map.getLayer(id));
+const clickLayers = () => [...AP_LAYERS, 'st-0', 'st-1', 'st-2', 'st-3', 'st-4', 'trunk-line', 'trunk-sub', 'detail-line', 'detail-sub', 'route-stop'].filter((id) => S.map.getLayer(id));
+const nearest = (fs, e, get) => fs.map((f) => { const p = S.map.project(f.geometry.coordinates); return [Math.hypot(p.x - e.point.x, p.y - e.point.y), get(f)]; }).sort((a, b) => a[0] - b[0])[0][1];
 
 function onClick(e) {
   const map = S.map;
+  // 공항을 먼저 (12px 상자)
+  const ap = map.queryRenderedFeatures(box(e.point, 12), { layers: AP_LAYERS.filter((id) => map.getLayer(id)) });
+  if (ap.length) { selectAirport(nearest(ap, e, (f) => f.properties.k), { push: true }); return; }
   const st = map.queryRenderedFeatures(box(e.point, 10), { layers: ['st-0', 'st-1', 'st-2', 'st-3', 'st-4'].filter((id) => map.getLayer(id)) });
   if (st.length) {
     // 누른 곳에서 가장 가까운 역
@@ -468,17 +615,22 @@ function onClick(e) {
   replace('map');
 }
 
+function addAirportToTrip(a) {
+  import('./trip.js').then((m) => m.addAirport(a)).then((ok) => toast(ok ? `${a.ko}을 내 여행에 담았습니다` : '이미 담긴 공항입니다')).catch(() => toast('내 여행에 담지 못했습니다'));
+}
+
 function addToTrip(s) {
   import('./trip.js').then((m) => m.addStation(s)).then((ok) => ok && toast(`${s.ko}역을 내 여행에 담았습니다`)).catch(() => toast('내 여행에 담지 못했습니다'));
 }
 
 // ---------- 라우터에서 부르는 곳 ----------
-export async function showMap(root, { s, l } = {}) {
+export async function showMap(root, { s, l, a } = {}) {
   await init(root);
   S.mode = 'map';
   S.routeFC = null;
   S.map?.getSource('route')?.setData(EMPTY);
-  if (s && S.data.byId.has(s)) selectStation(S.data.byId.get(s).i, { fly: true });
+  if (a && S.data.apById?.has(a)) selectAirport(S.data.apById.get(a).i, { fly: true });
+  else if (s && S.data.byId.has(s)) selectStation(S.data.byId.get(s).i, { fly: true });
   else if (l != null && S.data.lines[+l]) selectLine(+l, { fit: true });
   else { closeSheet(); clearSelection(); }
 }
@@ -486,7 +638,7 @@ export async function showMap(root, { s, l } = {}) {
 export async function showRoute(root, params) {
   await init(root);
   S.mode = 'route';
-  S.routeQuery = { from: params.from, to: params.to, ns: params.ns ? '1' : null };
+  S.routeQuery = { from: params.from, to: params.to, ft: params.ft || null, tt: params.tt || null, ns: params.ns ? '1' : null };
   clearSelection();
   const { renderRoute } = await import('./route.js');
   let first = null;
@@ -509,6 +661,16 @@ export function drawRoute(result) {
     }
     const stops = new Set();
     result.legs.forEach((leg) => { const a = leg.type === 'ride' ? leg.stations[0] : leg.from; const b = leg.type === 'ride' ? leg.stations.at(-1) : leg.to; stops.add(a).add(b); });
+    // 공항 구간: 걸어서는 걷기 점선, 셔틀·버스·택시는 긴 점선. 터미널 점도 찍는다
+    for (const seg of [result.pre, result.post]) {
+      if (!seg) continue;
+      stops.add(seg.st);
+      const p = termPos(seg.ap, seg.term);
+      if (!p) continue;
+      const multi = seg.ap.terms.length > 1;
+      feats.push({ type: 'Feature', properties: { k: 'stop', name: `✈ ${seg.ap.ko}${multi ? ` ${seg.term.ko}` : ''}`, title: segText(seg) }, geometry: { type: 'Point', coordinates: p } });
+      if (seg.mode !== 'rail') feats.push({ type: 'Feature', properties: { k: seg.mode === 'walk' ? 'walk' : 'road' }, geometry: { type: 'LineString', coordinates: [p, pt(seg.st)] } });
+    }
     for (const i of stops) feats.push({ type: 'Feature', properties: { k: 'stop', name: stations[i].ko }, geometry: { type: 'Point', coordinates: pt(i) } });
   }
   S.routeFC = { type: 'FeatureCollection', features: feats };
@@ -516,7 +678,6 @@ export function drawRoute(result) {
   S.map.getSource('route')?.setData(S.routeFC);
   if (feats.length) {
     const cs = feats.flatMap((f) => (f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.coordinates));
-    const b = cs.reduce((a, c) => [[Math.min(a[0][0], c[0]), Math.min(a[0][1], c[1])], [Math.max(a[1][0], c[0]), Math.max(a[1][1], c[1])]], [[180, 90], [-180, -90]]);
-    S.map.fitBounds(b, { padding: viewPadding(), maxZoom: 13, duration: reduceMotion() ? 0 : 700 });
+    S.map.fitBounds(bounds(cs), { padding: viewPadding(), maxZoom: 13, duration: reduceMotion() ? 0 : 700 });
   }
 }

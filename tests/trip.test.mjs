@@ -83,3 +83,51 @@ test('읽을 수 없는 저장값이면 빈 여행으로 시작한다', () => {
   store.setItem(T.KEY, '{broken');
   assert.equal(T.load(store).days.length, 1);
 });
+
+// 공항 (공항 설계 7-6, 10-2의 13·14)
+const fuk = { id: 'RJFF', ja: '福岡空港', ko: '후쿠오카공항' };
+const hakata = { id: '009033', ja: '博多', ko: '하카타' };
+test('공항 항목과 a: 경로가 파일로 나갔다 그대로 돌아온다 (2판)', () => {
+  const t = T.empty('공항');
+  assert.ok(T.addAirport(t, fuk));
+  assert.ok(!T.addAirport(t, fuk), '같은 날 같은 공항은 한 번만');
+  assert.ok(!T.addAirport(t, { id: 'nope', ja: 'x', ko: 'x' }), 'ICAO가 아니면 넣지 않음');
+  assert.ok(T.addRoute(t, { id: 'a:RJFF', ja: fuk.ja, ko: fuk.ko, t: 'I' }, hakata));
+  assert.ok(T.addRoute(t, { id: 'a:RJFF', ja: fuk.ja, ko: fuk.ko, t: 'D' }, hakata), '다른 터미널은 다른 경로');
+  assert.ok(!T.addRoute(t, { id: 'a:RJFF', ja: fuk.ja, ko: fuk.ko, t: 'I' }, hakata));
+  const text = T.toFile(t);
+  assert.equal(JSON.parse(text).v, 2);
+  const apById = new Map([[fuk.id, fuk]]);
+  const { trip, unresolved } = T.fromFile(text, { byId: new Map([[hakata.id, hakata]]), byJa: new Map(), apById });
+  assert.deepEqual(unresolved, []);
+  assert.deepEqual(trip.days[0].items.map((x) => x.kind), ['airport', 'route', 'route']);
+  assert.deepEqual(trip.days[0].items[0].ap, fuk);
+  assert.deepEqual(trip.days[0].items[1].from, { id: 'a:RJFF', ja: fuk.ja, ko: fuk.ko, t: 'I' });
+  assert.equal(trip.days[0].items[1].to.id, hakata.id);
+  assert.deepEqual(T.fromFile(text).trip.days, trip.days, '공항 자료 없이 읽어도 같음');
+});
+
+test('1판 파일은 그대로 열리고, 모르는 판은 안내한다', () => {
+  const v1 = JSON.stringify({ format: 'jrmap-trip', v: 1, trip: { name: '옛 여행', days: [{ id: 'inbox', items: [{ kind: 'station', st: tokyo }, { kind: 'route', from: shinjuku, to: tokyo }] }] } });
+  const { trip } = T.fromFile(v1);
+  assert.equal(trip.days[0].items.length, 2);
+  assert.equal(trip.days[0].items[1].from.t, undefined, '역 끝점에는 터미널 칸이 없다');
+  assert.throws(() => T.fromFile(JSON.stringify({ format: 'jrmap-trip', v: 3, trip: {} })), /모르는 판/);
+});
+
+test('공항 ICAO가 바뀌면 일본어 이름으로 다시 잇고, 그래도 없으면 찾지 못한 항목에 올린다', () => {
+  const file = JSON.stringify({ format: 'jrmap-trip', v: 2, trip: { days: [{ id: 'inbox', items: [
+    { kind: 'airport', ap: { id: 'ZZZZ', ja: '福岡空港', ko: '후쿠오카공항' } },
+    { kind: 'airport', ap: { id: 'RJXX', ja: '없는空港', ko: '없는공항' } },
+    { kind: 'route', from: { id: 'a:ZZZZ', ja: '福岡空港', ko: '후쿠오카공항', t: 'I' }, to: hakata },
+    { kind: 'airport', ap: { id: '<script>', ja: '', ko: '' } },
+    { kind: 'station', st: { id: 'a:RJFF', ja: 'x', ko: 'x' } },
+  ] }] } });
+  const { trip, unresolved } = T.fromFile(file, { byId: new Map([[hakata.id, hakata]]), byJa: new Map(), apById: new Map([[fuk.id, fuk]]) });
+  const items = trip.days[0].items;
+  assert.deepEqual(items.map((x) => x.kind), ['airport', 'airport', 'route']);
+  assert.equal(items[0].ap.id, 'RJFF');
+  assert.equal(items[2].from.id, 'a:RJFF');
+  assert.equal(items[2].from.t, 'I');
+  assert.deepEqual(unresolved, ['없는공항']);
+});

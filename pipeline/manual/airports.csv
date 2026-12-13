@@ -1,0 +1,90 @@
+icao,iata,ja,kana,ro,ko,ko2,tier,island,tag,note,url,checked,memo
+# 공항 목록 85곳 (공항 설계 문서 5-3절). OurAirports 커밋 41d7249에서 일본 정기편 공항을 뽑아 손으로 채웠다.
+# kana·ro·ko·ko2는 사람이 적은 초안이다. 공항 공식 안내에 히라가나 읽기가 없어 읽기는 일반 지식으로 적었다.
+# tier: 0 처음부터 보임, 1 확대 5부터, 2 확대 7부터. island=1은 철도가 없는 섬의 공항(연결 줄 없음).
+# 쉼표를 쓰지 않는다 (단순 CSV).
+RJCC,CTS,新千歳空港,しんちとせくうこう,new chitose airport sapporo,신치토세공항,,0,0,,국제선 터미널은 실내 연결 통로로 국내선 쪽 역과 이어집니다,https://www.hokkaido-airports.com/ja/new-chitose/access/jr/,2026-12-13,
+RJTT,HND,羽田空港,はねだくうこう,haneda airport tokyo international,하네다공항,도쿄 국제공항,0,0,,제1·제2터미널역과 제3터미널역은 서로 다른 역입니다,https://tokyo-haneda.com/access/train/,2026-12-13,
+RJAA,NRT,成田国際空港,なりたこくさいくうこう,narita international airport,나리타공항,나리타 국제공항,0,0,제3터미널은 걸어서,제3터미널은 공항 제2빌딩역까지 걸어서 약 10분 (무료 셔틀버스도 있음),https://www.narita-airport.jp/ja/access/train/,2026-12-13,東成田역은 여행자 안내에 없어 넣지 않음 (결정 17)
+RJGG,NGO,中部国際空港,ちゅうぶこくさいくうこう,chubu centrair international airport nagoya,주부공항,나고야 주부 국제공항 (센트레아),0,0,제2터미널은 걸어서,제2터미널은 역까지 걸어서 약 7분 (무료 셔틀버스도 있음),https://www.centrair.jp/access/terminal2/,2026-12-13,
+RJOO,ITM,大阪国際空港,おおさかこくさいくうこう,osaka international airport itami,이타미공항,오사카 국제공항,0,0,,,https://www.osaka-monorail.co.jp/guide/access/airport/,2026-12-13,연결 모양은 오사카 모노레일 안내로 확인 (공항 누리집 아님)
+RJBB,KIX,関西国際空港,かんさいこくさいくうこう,kansai international airport osaka,간사이공항,간사이 국제공항,0,0,제2터미널은 셔틀,제2터미널에는 역이 없어 무료 셔틀버스로 제1터미널 쪽 역까지 약 7~9분,https://www.kansai-airport.or.jp/en/access/faq,2026-12-13,
+RJFF,FUK,福岡空港,ふくおかくうこう,fukuoka airport,후쿠오카공항,,0,0,국제선은 셔틀버스,국제선 터미널에는 역이 없어 무료 셔틀버스로 국내선 쪽 역까지 약 10분,https://www.fukuoka-airport.jp/en/access/subway.html,2026-12-13,
+ROAH,OKA,那覇空港,なはくうこう,naha airport okinawa,나하공항,,0,0,,,https://www.naha-airport.co.jp/en/access/monorail/,2026-12-13,국내선·국제선이 한 건물 (2층 연결 통로로 역)
+RJSS,SDJ,仙台空港,せんだいくうこう,sendai airport,센다이공항,,0,0,,,https://www.sendai-airport.co.jp/access/,2026-12-13,
+RJOA,HIJ,広島空港,ひろしまくうこう,hiroshima airport,히로시마공항,,0,0,,,https://www.hij.airport.jp/access/timetable/,2026-12-13,
+RJEC,AKJ,旭川空港,あさひかわくうこう,asahikawa airport,아사히카와공항,,1,0,,,https://www.hokkaido-airports.com/ja/asahikawa/access/,2026-12-13,
+RJCB,OBO,とかち帯広空港,とかちおびひろくうこう,tokachi obihiro airport,오비히로공항,도카치 오비히로공항,1,0,,,https://www.hokkaido-airports.com/ja/obihiro/access/,2026-12-13,
+RJCW,WKJ,稚内空港,わっかないくうこう,wakkanai airport,왓카나이공항,,1,0,,,https://www.hokkaido-airports.com/ja/wakkanai/access/,2026-12-13,
+RJCK,KUH,釧路空港,くしろくうこう,kushiro airport,구시로공항,,1,0,,,https://www.hokkaido-airports.com/ja/kushiro/access/transportation/,2026-12-13,
+RJCH,HKD,函館空港,はこだてくうこう,hakodate airport,하코다테공항,,1,0,,,https://www.hokkaido-airports.com/ja/hakodate/access/,2026-12-13,
+RJSK,AXT,秋田空港,あきたくうこう,akita airport,아키타공항,,1,0,,,https://www.akita-airport.com/pages/access,2026-12-13,
+RJSC,GAJ,山形空港,やまがたくうこう,yamagata airport,야마가타공항,,1,0,,,https://www.yamagata-airport.co.jp/access/liner_01.html,2026-12-13,
+RJSN,KIJ,新潟空港,にいがたくうこう,niigata airport,니가타공항,,1,0,,,https://www.niigata-airport.gr.jp/access/bus/,2026-12-13,
+RJOK,KCZ,高知空港,こうちくうこう,kochi ryoma airport,고치공항,고치 료마공항,1,0,,,https://www.tosaden.co.jp/multilingual/bus/airport/time.php,2026-12-13,공항 누리집에 접속하지 못해 버스 회사 안내를 씀
+RJOM,MYJ,松山空港,まつやまくうこう,matsuyama airport,마쓰야마공항,,1,0,,,https://www.matsuyama-airport.co.jp/access/,2026-12-13,
+RJOT,TAK,高松空港,たかまつくうこう,takamatsu airport,다카마쓰공항,,1,0,,,https://www.takamatsu-airport.com/access/bus/index.php,2026-12-13,
+RJFR,KKJ,北九州空港,きたきゅうしゅうくうこう,kitakyushu airport,기타큐슈공항,,1,0,,,https://www.kitakyu-air.jp/rev-access/rev-access.php,2026-12-13,
+RJFU,NGS,長崎空港,ながさきくうこう,nagasaki airport,나가사키공항,,1,0,,,https://nagasaki-airport.jp/access/guide/,2026-12-13,
+RJFT,KMJ,熊本空港,くまもとくうこう,aso kumamoto airport,구마모토공항,아소 구마모토공항,1,0,,,https://www.kumamoto-airport.co.jp/access/,2026-12-13,
+RJFO,OIT,大分空港,おおいたくうこう,oita airport,오이타공항,,1,0,,,https://www.oita-airport.jp/access/bus.html,2026-12-13,
+RJFM,KMI,宮崎空港,みやざきくうこう,miyazaki airport,미야자키공항,,1,0,,,https://www.miyazaki-airport.co.jp/access/train,2026-12-13,역과 건물의 연결 모양은 공식 안내로 확인하지 못함
+RJFK,KOJ,鹿児島空港,かごしまくうこう,kagoshima airport,가고시마공항,,1,0,,,https://www.koj-ab.co.jp/ground-transportation/public-transportation-bus.html,2026-12-13,
+RJDC,UBJ,山口宇部空港,やまぐちうべくうこう,yamaguchi ube airport,야마구치우베공항,,1,0,,,https://www.yamaguchiube-airport.jp/mapaccess/shimonoseki,2026-12-13,
+RJBE,UKB,神戸空港,こうべくうこう,kobe airport,고베공항,,1,0,제2터미널은 셔틀,제2터미널에서 역까지는 무료 셔틀버스를 탑니다,https://www.kairport.co.jp/access,2026-12-13,
+RJOH,YGJ,米子空港,よなごくうこう,yonago kitaro airport,요나고공항,요나고 기타로공항,1,0,,,https://www.pref.tottori.lg.jp/87471.htm,2026-12-13,걷는 분은 돗토리현 안내 (공항 누리집에는 글이 없음)
+RJCM,MMB,女満別空港,めまんべつくうこう,memanbetsu airport,메만베쓰공항,,2,0,,,https://www.hokkaido-airports.com/ja/memanbetsu/access/,2026-12-13,
+RJEB,MBE,紋別空港,もんべつくうこう,okhotsk monbetsu airport,몬베쓰공항,오호츠크 몬베쓰공항,2,0,,역까지 가는 정기 버스를 찾지 못했습니다,https://www.okhotsk.pref.hokkaido.lg.jp/kk/akk/monbetsu/koutsukikan.html,2026-12-13,홋카이도 오호츠크 종합진흥국 안내
+RJCN,SHB,中標津空港,なかしべつくうこう,nakashibetsu airport,나카시베쓰공항,네무로 나카시베쓰공항,2,0,,,https://www.nakashibetsu.jp/shisetsu_koutsu/access/bus/,2026-12-13,나카시베쓰정 안내
+RJCO,OKD,丘珠空港,おかだまくうこう,sapporo okadama airport,오카다마공항,삿포로 오카다마공항,2,0,,,https://www.city.sapporo.jp/shimin/okadama/access/index.html,2026-12-13,삿포로시 안내
+RJSA,AOJ,青森空港,あおもりくうこう,aomori airport,아오모리공항,,2,0,,,https://www.aomori-airport.co.jp/access/map,2026-12-13,
+RJSM,MSJ,三沢空港,みさわくうこう,misawa airport,미사와공항,,2,0,,,,2026-12-13,도와다 관광전철 버스 안내 PDF로 확인 (분 없음). 안내 주소를 적어 두지 못해 비워 둠
+RJSI,HNA,花巻空港,はなまきくうこう,iwate hanamaki airport,하나마키공항,이와테 하나마키공항,2,0,,,https://www.hna-terminal.co.jp/access/,2026-12-13,
+RJSR,ONJ,大館能代空港,おおだてのしろくうこう,odate noshiro airport,오다테노시로공항,,2,0,,,https://www.onj-airterminal.com/access/bus/,2026-12-13,
+RJSY,SYO,庄内空港,しょうないくうこう,shonai airport,쇼나이공항,,2,0,,,https://www.shonaikotsu.jp/limousine/tsuruoka.html,2026-12-13,쇼나이 교통 버스 안내
+RJSF,FKS,福島空港,ふくしまくうこう,fukushima airport,후쿠시마공항,,2,0,,,https://www.pref.fukushima.lg.jp/sec/32031b/access.html,2026-12-13,후쿠시마현 안내
+RJAH,IBR,茨城空港,いばらきくうこう,ibaraki airport,이바라키공항,,2,0,,,https://www.ibaraki-airport.net/access/bus/ishioka/,2026-12-13,
+RJTF,,調布飛行場,ちょうふひこうじょう,chofu airport,조후비행장,,2,0,,,https://www.kouwan.metro.tokyo.lg.jp/rito/tmg-airport/chofu/koutuu,2026-12-13,도쿄도 안내 (IATA 코드 없음)
+RJNT,TOY,富山空港,とやまくうこう,toyama airport,도야마공항,,2,0,,,https://www.toyama-airport.jp/access/bus,2026-12-13,
+RJNK,KMQ,小松空港,こまつくうこう,komatsu airport,고마쓰공항,,2,0,,,https://www.komatsuairport.jp/access/bus.html,2026-12-13,
+RJNW,NTQ,能登空港,のとくうこう,noto satoyama airport,노토공항,노토 사토야마공항,2,0,,,https://www.noto-airport.jp/info/info_1097.html,2026-12-13,
+RJAF,MMJ,松本空港,まつもとくうこう,shinshu matsumoto airport,마쓰모토공항,신슈 마쓰모토공항,2,0,,,https://www.pref.nagano.lg.jp/airport/kurashi/kotsu/kuko/matsumoto/bus.html,2026-12-13,나가노현 안내
+RJNS,FSZ,静岡空港,しずおかくうこう,mt fuji shizuoka airport,시즈오카공항,후지산 시즈오카공항,2,0,,,https://www.mtfuji-shizuokaairport.jp/access/bus-train/,2026-12-13,
+RJNA,NKM,県営名古屋空港,けんえいなごやくうこう,nagoya airfield komaki,나고야비행장,현영 나고야공항 (고마키),2,0,,,https://www.pref.aichi.jp/press-release/nagoyaairport-parking2026-newyear.html,2026-12-13,아이치현 안내
+RJBT,TJH,但馬空港,たじまくうこう,konotori tajima airport,다지마공항,고노토리 다지마공항,2,0,,,https://www.tajima-airport.jp/access/,2026-12-13,
+RJBD,SHM,南紀白浜空港,なんきしらはまくうこう,nanki shirahama airport,난키시라하마공항,,2,0,,,https://www.shirahama-airport.jp/access/to-kakuti,2026-12-13,
+RJOR,TTJ,鳥取空港,とっとりくうこう,tottori airport,돗토리공항,돗토리 사구 코난공항,2,0,,,https://www.ttj-ap-bld.co.jp/access/bus,2026-12-13,
+RJOW,IWJ,石見空港,いわみくうこう,iwami airport hagi,이와미공항,하기·이와미공항,2,0,,,https://www.hagiiwami.jp/access/,2026-12-13,
+RJOC,IZO,出雲空港,いずもくうこう,izumo airport,이즈모공항,,2,0,,,https://www.izumo-airport.co.jp/airport-guide/traffic,2026-12-13,
+RJOB,OKJ,岡山空港,おかやまくうこう,okayama momotaro airport,오카야마공항,,2,0,,,https://www.okayama-airport.org/access/bus,2026-12-13,
+RJOI,IWK,岩国空港,いわくにくうこう,iwakuni kintaikyo airport,이와쿠니공항,이와쿠니 긴타이쿄공항,2,0,,,https://www.iwakuni-airport.jp/access/access-bus/,2026-12-13,
+RJOS,TKS,徳島空港,とくしまくうこう,tokushima awaodori airport,도쿠시마공항,,2,0,,,https://www.tokushima-airport.co.jp/access/,2026-12-13,
+RJFS,HSG,佐賀空港,さがくうこう,kyushu saga international airport,사가공항,규슈 사가 국제공항,2,0,,,https://www.pref.saga.lg.jp/airport/list04561.html,2026-12-13,사가현 안내 (2024년 자료)
+RJEO,OIR,奥尻空港,おくしりくうこう,okushiri airport,오쿠시리공항,,2,1,,,,2026-12-13,
+RJER,RIS,利尻空港,りしりくうこう,rishiri airport,리시리공항,,2,1,,,,2026-12-13,
+RJTO,OIM,大島空港,おおしまくうこう,izu oshima airport,오시마공항,,2,1,,,,2026-12-13,
+RJAN,,新島空港,にいじまくうこう,niijima airport,니지마공항,,2,1,,,,2026-12-13,IATA 코드 없음
+RJTQ,MYE,三宅島空港,みやけじまくうこう,miyakejima airport,미야케지마공항,,2,1,,,,2026-12-13,
+RJTH,HAC,八丈島空港,はちじょうじまくうこう,hachijojima airport,하치조지마공항,,2,1,,,,2026-12-13,
+RJSD,SDS,佐渡空港,さどくうこう,sado airport,사도공항,,2,1,,,,2026-12-13,
+RJNO,OKI,隠岐空港,おきくうこう,oki airport,오키공항,,2,1,,,,2026-12-13,
+RJDT,TSJ,対馬空港,つしまくうこう,tsushima airport,쓰시마공항,,2,1,,,,2026-12-13,
+RJDB,IKI,壱岐空港,いきくうこう,iki airport,이키공항,,2,1,,,,2026-12-13,
+RJFE,FUJ,福江空港,ふくえくうこう,goto fukue airport,후쿠에공항,고토 후쿠에공항,2,1,,,,2026-12-13,
+RJDA,AXJ,天草空港,あまくさくうこう,amakusa airport,아마쿠사공항,,2,1,,,,2026-12-13,규슈와 다리로 이어졌지만 철도가 없어 섬 공항으로 둠
+RJFG,TNE,種子島空港,たねがしまくうこう,tanegashima airport,다네가시마공항,,2,1,,,,2026-12-13,
+RJFC,KUM,屋久島空港,やくしまくうこう,yakushima airport,야쿠시마공항,,2,1,,,,2026-12-13,
+RJKA,ASJ,奄美空港,あまみくうこう,amami airport,아마미공항,,2,1,,,,2026-12-13,
+RJKI,KKX,喜界空港,きかいくうこう,kikai airport,기카이공항,,2,1,,,,2026-12-13,
+RJKN,TKN,徳之島空港,とくのしまくうこう,tokunoshima airport,도쿠노시마공항,,2,1,,,,2026-12-13,
+RJKB,OKE,沖永良部空港,おきのえらぶくうこう,okinoerabu airport,오키노에라부공항,,2,1,,,,2026-12-13,
+RORY,RNJ,与論空港,よろんくうこう,yoron airport,요론공항,,2,1,,,,2026-12-13,
+ROKJ,UEO,久米島空港,くめじまくうこう,kumejima airport,구메지마공항,,2,1,,,,2026-12-13,
+RORA,AGJ,粟国空港,あぐにくうこう,aguni airport,아구니공항,,2,1,,,,2026-12-13,
+RORK,KTD,北大東空港,きただいとうくうこう,kitadaito airport,기타다이토공항,,2,1,,,,2026-12-13,
+ROMD,MMD,南大東空港,みなみだいとうくうこう,minamidaito airport,미나미다이토공항,,2,1,,,,2026-12-13,
+ROMY,MMY,宮古空港,みやこくうこう,miyako airport,미야코공항,,2,1,,,,2026-12-13,
+RORS,SHI,下地島空港,しもじしまくうこう,shimojishima airport,시모지시마공항,,2,1,,,,2026-12-13,
+RORT,TRA,多良間空港,たらまくうこう,tarama airport,다라마공항,,2,1,,,,2026-12-13,
+ROIG,ISG,新石垣空港,しんいしがきくうこう,new ishigaki airport,이시가키공항,신이시가키공항,2,1,,,,2026-12-13,
+ROYN,OGN,与那国空港,よなぐにくうこう,yonaguni airport,요나구니공항,,2,1,,,,2026-12-13,

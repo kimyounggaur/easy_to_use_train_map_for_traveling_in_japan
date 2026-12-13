@@ -33,4 +33,21 @@ export const SOURCES = [
     license: 'CC BY 4.0',
     credit: '「国土数値情報（鉄道データ）」（国土交通省）を加工して作成',
   },
+  {
+    id: 'ourairports',
+    file: 'airports.csv',
+    url: 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/41d7249ba8ce1dee3e6224ef419b4796041b9206/airports.csv',
+    what: '공항 코드와 기준점, 정기편 여부 (OurAirports)',
+    license: '공개 도메인 (Public Domain)',
+    credit: 'OurAirports (ourairports.com)',
+  },
+  {
+    id: 'c28-official',
+    official: true,
+    file: 'KS-PS-C28-v3_0.pdf',
+    url: 'https://nlftp.mlit.go.jp/ksj/gml/product_spec/KS-PS-C28-v3_0.pdf',
+    what: '국토수치정보 공항 데이터 C28 제품 사양서 (공식 서버). 자료 파일과 이용 조건을 확인하지 못해 쓰지 않음 (docs/decisions.md)',
+    license: '확인하지 못함',
+    credit: '「国土数値情報（空港データ）」（国土交通省）',
+  },
 ];
