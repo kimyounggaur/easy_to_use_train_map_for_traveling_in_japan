@@ -1,6 +1,7 @@
 // 전국 실제 지도 (설계 8-4, 8-5). 지도 라이브러리는 이 화면에 들어올 때만 불러온다.
 import { loadCore, fetchJSON, dataUrl, local } from '../core/store.js';
-import { CLASSES, lineColor, isDark } from '../core/classes.js';
+import { CLASSES, lineColor, isDark, darkSafe } from '../core/classes.js';
+import { onThemeChange } from '../core/theme.js';
 import { PREF_KO } from '../core/names.js';
 import { h, toast } from '../ui/dom.js';
 import { go, replace } from '../router.js';
@@ -49,7 +50,7 @@ function classMatch(meta, f) {
 function lineColorExpr(data, dark) {
   const e = ['match', ['get', 'l']];
   let n = 0;
-  data.lines.forEach((l, i) => { if (l.color && !l.service) { e.push(i, l.color); n++; } });
+  data.lines.forEach((l, i) => { if (l.color && !l.service) { e.push(i, dark ? darkSafe(l.color) : l.color); n++; } });
   const byClass = classMatch(data.meta, (c) => (dark ? c.dark : c.color));
   return n ? [...e, byClass] : byClass;
 }
@@ -468,6 +469,8 @@ function makeTools(root) {
   const cityHint = h('div', { class: 'cityhint', hidden: true });
   root.append(tools, legend, cityHint);
   S.cityHint = cityHint;
+  S.legend = legend;
+  S.bgBtn = bgBtn;
 }
 
 function fillLegend(el) {
@@ -566,7 +569,7 @@ async function init(root) {
       const f = map.queryRenderedFeatures(box(e.point, 8), { layers: clickLayers() });
       map.getCanvas().style.cursor = f.length ? 'pointer' : '';
     });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', restyle);
+    onThemeChange(restyle);
     await new Promise((r) => (map.loaded() ? r() : map.once('load', r)));
     loadCells();
   })();
@@ -574,8 +577,12 @@ async function init(root) {
 }
 
 function restyle() {
-  if (!S.map) return;
+  if (S?.legend && !S.legend.hidden) fillLegend(S.legend);
+  S?.bgBtn?.setAttribute('aria-pressed', String(bgOn()));
+  if (!S?.map) return;
   const sel = S.selected;
+  // 그려 둔 경로의 노선색도 새 모드에 맞춘다
+  if (S.routeFC) for (const f of S.routeFC.features) if (f.properties.k === 'ride') f.properties.color = lineColor(S.data.lines[f.properties.line], isDark());
   S.map.setStyle(buildStyle(S.data, isDark(), bgOn()));
   S.map.once('styledata', () => {
     if (sel?.s != null) S.map.setFilter('sel', ['==', ['get', 'i'], sel.s]);
@@ -656,7 +663,7 @@ export function drawRoute(result) {
     const dark = isDark();
     const pt = (i) => [stations[i].lng, stations[i].lat];
     for (const leg of result.legs) {
-      if (leg.type === 'ride') feats.push({ type: 'Feature', properties: { k: 'ride', color: lineColor(lines[leg.line], dark) }, geometry: { type: 'LineString', coordinates: leg.stations.map(pt) } });
+      if (leg.type === 'ride') feats.push({ type: 'Feature', properties: { k: 'ride', line: leg.line, color: lineColor(lines[leg.line], dark) }, geometry: { type: 'LineString', coordinates: leg.stations.map(pt) } });
       else feats.push({ type: 'Feature', properties: { k: 'walk' }, geometry: { type: 'LineString', coordinates: [pt(leg.from), pt(leg.to)] } });
     }
     const stops = new Set();
