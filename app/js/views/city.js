@@ -6,6 +6,15 @@ import { go, replace } from '../router.js';
 import { airportPanel } from '../ui/airport.js';
 import { airportValue } from '../core/airports.js';
 import { lineGeometry, planeSpot, beyondSpot, beyondText } from '../core/citymap.js';
+import { isDark, darkSafe } from '../core/classes.js';
+import { onThemeChange } from '../core/theme.js';
+
+// 다크 모드에서는 어두운 공식 노선색을 밝혀 그린다. 원래 색은 data-c에 두고 모드가 바뀌면 다시 칠한다.
+const tint = (c) => (isDark() ? darkSafe(c) : c);
+onThemeChange(() => {
+  for (const p of C.svg?.querySelectorAll('[data-c]') || []) p.setAttribute('stroke', tint(p.getAttribute('data-c')));
+  for (const d of document.querySelectorAll?.('[data-dot]') || []) d.style.setProperty('--c', tint(d.getAttribute('data-dot')));
+});
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
@@ -21,7 +30,7 @@ function draw() {
   const city = C.city;
   const [, , W, H] = city.viewBox;
   const geo = lineGeometry(city);
-  const gLines = s('g', { class: 'c-lines' }, geo.map(({ L, d }) => s('path', { d, stroke: L.color, 'data-line': L.id, class: `ln cls-${L.cls}` })));
+  const gLines = s('g', { class: 'c-lines' }, geo.map(({ L, d }) => s('path', { d, stroke: tint(L.color), 'data-c': L.color, 'data-line': L.id, class: `ln cls-${L.cls}` })));
   const gHl = s('g', { class: 'c-hl' });
   const lab = { r: ['start', 9, 4], l: ['end', -9, 4], t: ['middle', 0, -10], b: ['middle', 0, 19], tr: ['start', 7, -8], br: ['start', 7, 17], tl: ['end', -7, -8], bl: ['end', -7, 17] };
   const gSt = s('g', { class: 'c-st' }, Object.entries(city.stations).map(([key, st]) => {
@@ -185,7 +194,7 @@ function selectStation(key) {
     ),
     h('div', { class: 'sec' }, '이 그림에서 지나는 노선'),
     h('ul', { class: 'list' }, linesAt(key).map((L) => h('li', {}, h('button', { onclick: () => selectLine(L.id) },
-      h('span', { class: 'dot', '--c': L.color }), h('span', {}, L.ko), h('span', { class: 'm' }, [L.code, L.op].filter(Boolean).join(' · ')))))),
+      h('span', { class: 'dot', '--c': tint(L.color), 'data-dot': L.color }), h('span', {}, L.ko), h('span', { class: 'm' }, [L.code, L.op].filter(Boolean).join(' · ')))))),
     h('p', { class: 'note' }, '운임과 엘리베이터 같은 역 안내는 확인한 역에만 나옵니다. 이 역은 아직 확인한 안내가 없습니다.'),
   ]);
   replace(`city/${C.city.id}`, { s: ref });
@@ -230,9 +239,9 @@ function selectLine(id) {
   C.svg.querySelectorAll(`[data-line="${id}"]`).forEach((el) => el.classList.add('on'));
   new Set(L.paths.flat()).forEach((k) => C.svg.querySelector(`[data-st="${k}"]`)?.classList.add('on'));
   sheet([
-    h('div', { class: 'st-name' }, h('span', { class: 'dot', '--c': L.color, style: { width: '16px', height: '16px' } }), h('h2', {}, L.ko)),
+    h('div', { class: 'st-name' }, h('span', { class: 'dot', '--c': tint(L.color), 'data-dot': L.color, style: { width: '16px', height: '16px' } }), h('h2', {}, L.ko)),
     h('p', { class: 'st-sub' }, h('span', { class: 'jp', lang: 'ja' }, L.ja), L.op ? ` · ${L.op}` : '', L.code ? ` · ${L.code}` : ''),
-    ...L.paths.map((path) => h('ol', { class: 'seq', '--c': L.color }, (L.loop && path[0] === path.at(-1) ? path.slice(0, -1) : path).map((k) => h('li', {}, h('button', { onclick: () => { selectStation(k); focusOn(k); } }, C.city.stations[k].ko, h('span', { class: 'm jp', lang: 'ja' }, C.city.stations[k].ja)))))),
+    ...L.paths.map((path) => h('ol', { class: 'seq', '--c': tint(L.color), 'data-dot': L.color }, (L.loop && path[0] === path.at(-1) ? path.slice(0, -1) : path).map((k) => h('li', {}, h('button', { onclick: () => { selectStation(k); focusOn(k); } }, C.city.stations[k].ko, h('span', { class: 'm jp', lang: 'ja' }, C.city.stations[k].ja)))))),
     h('p', { class: 'note' }, '이 그림 범위 안의 역만 보입니다.'),
   ]);
 }
@@ -260,7 +269,7 @@ async function showRoute(from, to) {
     const pts = keys.filter(Boolean).filter((k, i, arr) => k !== arr[i - 1]).map((k) => C.city.stations[k]);
     const color = leg.type === 'ride' ? (C.city.lines.find((L) => L.nat === leg.line || L.nats?.includes(leg.line))?.color || C.data.lines[leg.line].color || '#555') : '#888';
     all.push(...pts);
-    if (pts.length >= 2) hl.append(s('path', { d: 'M' + pts.map((p) => `${p.x} ${p.y}`).join('L'), stroke: color, class: leg.type === 'walk' ? 'walk' : null }));
+    if (pts.length >= 2) hl.append(s('path', { d: 'M' + pts.map((p) => `${p.x} ${p.y}`).join('L'), stroke: tint(color), 'data-c': color, class: leg.type === 'walk' ? 'walk' : null }));
     keys.filter(Boolean).forEach((k) => C.svg.querySelector(`[data-st="${k}"]`)?.classList.add('on'));
   }
   const { renderRoute } = await import('./route.js');
@@ -296,7 +305,7 @@ export async function show(root, id, query) {
     const svg = draw();
     panzoom(svg);
     const legend = h('div', { class: 'legend city-legend', hidden: true },
-      h('ul', { class: 'list' }, city.lines.map((L) => h('li', {}, h('button', { onclick: () => { selectLine(L.id); legend.hidden = true; } }, h('span', { class: 'dot', '--c': L.color }), h('span', {}, L.ko), h('span', { class: 'm' }, L.code || ''))))));
+      h('ul', { class: 'list' }, city.lines.map((L) => h('li', {}, h('button', { onclick: () => { selectLine(L.id); legend.hidden = true; } }, h('span', { class: 'dot', '--c': tint(L.color), 'data-dot': L.color }), h('span', {}, L.ko), h('span', { class: 'm' }, L.code || ''))))));
     const tools = h('div', { class: 'maptools' },
       h('button', { class: 'tool', 'aria-label': '확대', onclick: () => zoomAt(1.4) }, '+'),
       h('button', { class: 'tool', 'aria-label': '축소', onclick: () => zoomAt(1 / 1.4) }, '−'),

@@ -16,6 +16,12 @@ button { cursor: pointer; }
 .bar .search { flex: 1; max-width: 520px; }
 .bar .icon { flex: none; width: var(--tap); height: var(--tap); border-radius: 12px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 700; }
 @media (max-width: 560px) { .bar .home .name { display: none; } }
+/* 화면 밝기 버튼 (화이트·다크). 지금 모드의 버튼이 칠해져 보인다 */
+.bar .theme { flex: none; margin-left: auto; display: flex; gap: 2px; height: var(--tap); padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.bar .theme button { width: 38px; border: 0; border-radius: 9px; background: none; color: var(--sub); display: grid; place-items: center; padding: 0; }
+.bar .theme button:hover { color: var(--ink); background: var(--panel); }
+.bar .theme button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+@media (max-width: 400px) { .bar { gap: 6px; padding: 6px 8px; } .bar .theme button { width: 32px; } }
 
 main { position: relative; height: calc(100% - 56px); }
 .view { position: absolute; inset: 0; overflow: auto; }

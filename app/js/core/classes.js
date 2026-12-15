@@ -12,7 +12,41 @@ export const CLASSES = {
 
 export function lineColor(line, dark = false) {
   const c = CLASSES[line.cls] || CLASSES.private;
-  return line.color || (dark ? c.dark : c.color);
+  if (line.color) return dark ? darkSafe(line.color) : line.color;
+  return dark ? c.dark : c.color;
+}
+
+// 다크 모드에서 어두운 공식 노선색(남색, 갈색 등)이 바탕에 묻히지 않게 밝힌다.
+// 지도 땅색(#1a2229)과 명암비가 3:1이 될 때까지 흰색을 섞는다. 이미 밝은 색은 그대로.
+const DARK_GROUND = '#1a2229';
+const rgb = (hex) => {
+  let n = hex.replace('#', '');
+  if (n.length === 3) n = [...n].map((x) => x + x).join('');
+  return [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16));
+};
+const luminance = ([r, g, b]) => {
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+export function contrast(a, b) {
+  const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+const memo = new Map();
+export function darkSafe(hex) {
+  if (typeof hex !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return hex;
+  if (memo.has(hex)) return memo.get(hex);
+  let out = hex;
+  if (contrast(hex, DARK_GROUND) < 3) {
+    const c = rgb(hex);
+    for (let t = 0.05; t <= 1.0001; t += 0.05) {
+      const m = c.map((v) => Math.round(v + (255 - v) * t));
+      out = `#${m.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      if (contrast(out, DARK_GROUND) >= 3) break;
+    }
+  }
+  memo.set(hex, out);
+  return out;
 }
 
 export const isDark = () => {

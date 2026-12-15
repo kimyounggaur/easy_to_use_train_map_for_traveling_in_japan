@@ -1,6 +1,10 @@
 import { parseHash, go } from './router.js';
 import { searchBox } from './ui/search.js';
 import { loadCore, local } from './core/store.js';
+import { applyTheme, savedTheme, wireThemeButtons } from './core/theme.js';
+
+applyTheme(savedTheme()); // 머리의 작은 스크립트가 이미 걸었지만, 주소창 색까지 맞춘다
+wireThemeButtons(document.querySelectorAll('[data-theme-pick]'));
 
 const views = {
   home: document.getElementById('v-home'),

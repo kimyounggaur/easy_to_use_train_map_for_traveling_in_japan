@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1317" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- 고른 화면 밝기를 색을 그리기 전에 건다 (깜빡임 막기). 값은 js/core/theme.js가 저장 -->
+<script>try{var t=JSON.parse(localStorage.getItem('jrmap.theme.v1'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/map.css">
@@ -18,6 +20,10 @@
   <a class="home" href="#/" aria-label="첫 화면"><span class="mark" aria-hidden="true"></span><span class="name" data-service-name>일본 철도 노선도</span></a>
   <div class="search" id="topsearch"></div>
   <a class="icon" href="#/route" aria-label="경로 찾기" title="경로 찾기">경로</a>
+  <div class="theme" role="group" aria-label="화면 밝기">
+    <button type="button" data-theme-pick="light" aria-pressed="false" aria-label="화이트 모드" title="화이트 모드"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+    <button type="button" data-theme-pick="dark" aria-pressed="false" aria-label="다크 모드" title="다크 모드"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg></button>
+  </div>
 </header>
 <main>
   <section class="view" id="v-home" hidden></section>
